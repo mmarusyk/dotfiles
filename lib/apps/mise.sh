@@ -6,7 +6,7 @@ custom_install_mise() {
     return 0
   fi
   case $DETECTED_OS in
-    arch|macos) pkg_install mise ;;
+    macos) pkg_install mise ;;
     ubuntu)
       if [[ "${DRY_RUN:-false}" == "true" ]]; then
         echo "[DRY RUN] curl https://mise.run | sh"
@@ -24,6 +24,6 @@ custom_update_mise() {
 custom_destroy_mise() {
   run_cmd rm -f "$HOME/.local/bin/mise"
   case $DETECTED_OS in
-    arch|macos) pkg_destroy mise ;;
+    macos) pkg_destroy mise ;;
   esac
 }

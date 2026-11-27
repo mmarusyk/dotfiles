@@ -11,8 +11,6 @@ log_verbose() { [[ "${VERBOSE:-false}" == "true" ]] && echo -e "\033[1;34m$*\033
 detect_os() {
   if [[ "${OSTYPE:-}" == "darwin"* ]]; then
     DETECTED_OS="macos"
-  elif [[ -f /etc/arch-release ]]; then
-    DETECTED_OS="arch"
   elif grep -qi "ubuntu" /etc/os-release 2>/dev/null; then
     DETECTED_OS="ubuntu"
   else
@@ -47,7 +45,6 @@ pkg_install() {
     return 1
   fi
   case $DETECTED_OS in
-    arch)   run_cmd sudo pacman -S --noconfirm "$pkg" ;;
     ubuntu) run_cmd sudo apt-get install -y "$pkg" ;;
     macos)  run_cmd brew install "$pkg" ;;
   esac
@@ -62,7 +59,6 @@ pkg_update() {
     return 0
   fi
   case $DETECTED_OS in
-    arch)   run_cmd sudo pacman -S --noconfirm "$pkg" ;;
     ubuntu) run_cmd sudo apt-get install --only-upgrade -y "$pkg" ;;
     macos)  run_cmd brew upgrade "$pkg" ;;
   esac
@@ -77,7 +73,6 @@ pkg_destroy() {
     return 0
   fi
   case $DETECTED_OS in
-    arch)   run_cmd sudo pacman -Rns --noconfirm "$pkg" ;;
     ubuntu) run_cmd sudo apt-get remove -y "$pkg" ;;
     macos)  run_cmd brew uninstall "$pkg" ;;
   esac

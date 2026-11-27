@@ -5,15 +5,6 @@
 # Uses flat variables (PKG_<os>__<app>) for bash 3.2 compatibility —
 # declare -A (associative arrays) requires bash 4+.
 
-# arch
-PKG_arch__git="git"
-PKG_arch__zsh="zsh"
-PKG_arch__mise="mise"
-PKG_arch__tmux="tmux"
-PKG_arch__gimp="gimp"
-PKG_arch__vlc="vlc"
-PKG_arch__libreoffice="libreoffice-fresh"
-
 # ubuntu
 PKG_ubuntu__kubernetes=""       # custom install — lib/apps/kubernetes.sh
 PKG_ubuntu__azure_cli=""        # custom install — lib/apps/azure-cli.sh

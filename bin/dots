@@ -55,7 +55,7 @@ export DRY_RUN VERBOSE MODE
 detect_os
 
 if [[ "$DETECTED_OS" == "unknown" ]]; then
-  log_error "Unsupported OS. Supported: arch, ubuntu, macos"
+  log_error "Unsupported OS. Supported: ubuntu, macos"
   exit 1
 fi
 

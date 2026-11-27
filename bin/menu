@@ -15,7 +15,6 @@ _ensure_gum() {
   command -v gum &>/dev/null && return
   log_info "'gum' is required — installing..."
   case $DETECTED_OS in
-    arch)   sudo pacman -S --noconfirm gum ;;
     macos)  brew install gum ;;
     ubuntu) _core_install_gum_ubuntu ;;
   esac

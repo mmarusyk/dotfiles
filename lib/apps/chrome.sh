@@ -2,7 +2,6 @@
 
 custom_install_chrome() {
   case $DETECTED_OS in
-    arch) run_cmd yay -S --noconfirm --needed google-chrome ;;
     ubuntu)
       if command -v google-chrome-stable &>/dev/null; then
         log_info "Google Chrome already installed"
@@ -20,7 +19,6 @@ custom_install_chrome() {
 
 custom_update_chrome() {
   case $DETECTED_OS in
-    arch)   run_cmd yay -S --noconfirm google-chrome ;;
     ubuntu) custom_install_chrome ;;
     macos)  run_cmd brew upgrade --cask google-chrome ;;
   esac
@@ -28,7 +26,6 @@ custom_update_chrome() {
 
 custom_destroy_chrome() {
   case $DETECTED_OS in
-    arch)   run_cmd yay -Rns --noconfirm google-chrome ;;
     ubuntu) run_cmd sudo apt-get remove -y google-chrome-stable ;;
     macos)  run_cmd brew uninstall --cask google-chrome ;;
   esac

@@ -3,7 +3,6 @@
 custom_install_vscode() {
   if ! command -v code &>/dev/null; then
     case $DETECTED_OS in
-      arch) run_cmd yay -S --noconfirm --needed visual-studio-code-bin ;;
       ubuntu) run_cmd sudo snap install code --classic ;;
       macos) run_cmd brew install --cask visual-studio-code ;;
     esac
@@ -24,7 +23,6 @@ config_vscode() {
 
 custom_update_vscode() {
   case $DETECTED_OS in
-    arch)   run_cmd yay -S --noconfirm visual-studio-code-bin ;;
     ubuntu) run_cmd sudo snap refresh code ;;
     macos)  run_cmd brew upgrade --cask visual-studio-code ;;
   esac
@@ -32,7 +30,6 @@ custom_update_vscode() {
 
 custom_destroy_vscode() {
   case $DETECTED_OS in
-    arch)   run_cmd yay -Rns --noconfirm visual-studio-code-bin ;;
     ubuntu) run_cmd sudo snap remove code ;;
     macos) run_cmd brew uninstall --cask visual-studio-code ;;
   esac

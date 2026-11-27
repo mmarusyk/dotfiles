@@ -2,7 +2,7 @@
 
 custom_install_docker() {
   case $DETECTED_OS in
-    arch|ubuntu)
+    ubuntu)
       if command -v podman &>/dev/null; then
         log_info "podman already installed"
       else
@@ -22,7 +22,6 @@ custom_install_docker() {
 
 custom_update_docker() {
   case $DETECTED_OS in
-    arch)   run_cmd sudo pacman -S --noconfirm podman ;;
     ubuntu) run_cmd sudo apt-get install --only-upgrade -y podman ;;
     macos)  run_cmd brew upgrade colima docker ;;
   esac
@@ -30,7 +29,6 @@ custom_update_docker() {
 
 custom_destroy_docker() {
   case $DETECTED_OS in
-    arch)   run_cmd sudo pacman -Rns --noconfirm podman ;;
     ubuntu) run_cmd sudo apt-get remove -y podman ;;
     macos)
       run_cmd colima stop

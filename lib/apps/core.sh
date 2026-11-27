@@ -2,17 +2,6 @@
 
 custom_install_core() {
   case $DETECTED_OS in
-    arch)
-      run_cmd sudo pacman -Syu --noconfirm
-      run_cmd sudo pacman -S --noconfirm base-devel git curl wget less brightnessctl
-      if ! command -v yay &>/dev/null; then
-        run_cmd git clone https://aur.archlinux.org/yay.git /tmp/yay
-        (cd /tmp/yay && run_cmd makepkg -si --noconfirm)
-        run_cmd rm -rf /tmp/yay
-      fi
-      run_cmd sudo pacman -S --noconfirm flatpak
-      run_cmd sudo flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-      ;;
     ubuntu)
       run_cmd sudo apt-get update
       run_cmd sudo apt-get upgrade -y
@@ -50,7 +39,6 @@ _core_install_gum_ubuntu() {
 
 custom_update_core() {
   case $DETECTED_OS in
-    arch)   run_cmd sudo pacman -Syu --noconfirm ;;
     ubuntu) run_cmd sudo apt-get update && run_cmd sudo apt-get upgrade -y ;;
     macos)  run_cmd brew update && run_cmd brew upgrade ;;
   esac

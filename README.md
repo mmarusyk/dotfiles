@@ -63,7 +63,6 @@ dotfiles/
 Each app is one line. Apps with identical package names across OSes are zero-cost to add:
 
 ```bash
-declare -A PKG_arch=(   [tmux]="tmux"  [fonts]="ttf-iosevka-nerd"       ... )
 declare -A PKG_ubuntu=( [tmux]="tmux"  [fonts]="fonts-iosevka"           ... )
 declare -A PKG_macos=(  [tmux]="tmux"  [fonts]="font-iosevka-nerd-font"  ... )
 ```
@@ -79,7 +78,6 @@ pkg_install() {
   local pkg="${PKG_${DETECTED_OS}[$1]}"
   [[ -z "$pkg" ]] && { "custom_install_$1"; return; }
   case $DETECTED_OS in
-    arch)   run_cmd sudo pacman -S --noconfirm "$pkg" ;;
     ubuntu) run_cmd sudo apt-get install -y "$pkg" ;;
     macos)  run_cmd brew install "$pkg" ;;
   esac

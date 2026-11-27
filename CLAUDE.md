@@ -13,7 +13,7 @@ Entry point: `bin/dots`. Config files symlinked via GNU Stow from `config/`.
 
 ## Supported OSes
 
-`ubuntu` and `macos` (detected via `detect_os()` in `lib/utils.sh`). `arch` is also detected and handled by `pkg_install`/`pkg_update`/`pkg_destroy` in utils, but most custom app functions in `lib/apps/` only branch on `ubuntu` and `macos`.
+`ubuntu` and `macos` (detected via `detect_os()` in `lib/utils.sh`). Any other OS is `unknown` and `bin/dots` exits.
 
 ## Dispatch flow
 
