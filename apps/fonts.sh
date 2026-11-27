@@ -20,6 +20,10 @@ fonts_install_pinned() {
   run mkdir -p "$FONT_DIR"
   run tar -xJf "$tmpd/Iosevka.tar.xz" -C "$FONT_DIR"
   run bash -c 'printf "%s\n" "$1" > "$2"' _ "$FONT_VERSION" "$FONT_DIR/.version"
-  run fc-cache -f "$FONT_DIR"
+  # The desktop may rebuild the cache for the new folder at the same moment;
+  # fontconfig rebuilds a missing cache itself, so this is not fatal.
+  if ! run fc-cache -f "$FONT_DIR"; then
+    log_warn "fc-cache failed; the fonts are installed and the cache is rebuilt on next use"
+  fi
   rm -rf "$tmpd"
 }

@@ -30,7 +30,7 @@ Dashed boxes are protected apps.
 
 | App | What it sets up | Ubuntu | macOS |
 |---|---|---|---|
-| `core` | base tools: build-essential, curl, wget, unzip, gnupg. Protected | apt | Homebrew (curl, wget) |
+| `core` | base tools: build-essential, curl, wget, unzip, gnupg, and the OpenSSL and ncurses headers for tools mise compiles. Protected | apt | Homebrew (curl, wget) |
 | `ssh` | an ed25519 key, created once. Protected; delete moves the keys to the backups folder | apt (openssh-client) | built in |
 | `git` | git, plus `~/.gitconfig` rendered with your name and email | apt | Homebrew |
 | `zsh` | zsh, oh-my-zsh (pinned), `~/.zshrc`, and zsh as your login shell | apt | Homebrew |
