@@ -32,4 +32,3 @@ PKG_macos__jetbrains_toolbox="" # custom install — lib/apps/jetbrains-toolbox.
 PKG_macos__gimp="gimp"
 PKG_macos__vlc="vlc"
 PKG_macos__libreoffice="libreoffice"
-PKG_macos__pr_review_notifier="" # custom install — lib/apps/pr-review-notifier.sh
