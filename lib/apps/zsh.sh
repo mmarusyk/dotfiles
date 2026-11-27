@@ -23,11 +23,6 @@ custom_install_zsh() {
 }
 
 config_zsh() {
-  local theme_dir="$HOME/.oh-my-zsh/custom/themes"
-  run_cmd mkdir -p "$theme_dir"
-  for f in "$ROOT_DIR/themes/zsh/"*; do
-    run_cmd ln -sf "$f" "$theme_dir/$(basename "$f")"
-  done
   run_cmd ln -sf "$ROOT_DIR/config/zsh/zshrc"      "$HOME/.zshrc"
   run_cmd ln -sf "$ROOT_DIR/config/zsh/aliases.zsh" "$HOME/.aliases.zsh"
 }

@@ -49,10 +49,6 @@ dotfiles/
 │   └── vscode/
 │       └── settings.json
 │
-├── themes/
-│   └── zsh/
-│       └── obraun-custom.zsh-theme
-│
 └── README.md
 ```
 
