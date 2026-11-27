@@ -6,7 +6,7 @@ PROFILE=(
   vscode fonts
   nodejs claude rtk ruby elixir terraform azure-cli
   docker kubernetes
-  tmux
+  tmux ghostty
   chrome obsidian
   gimp libreoffice vlc anki
 )

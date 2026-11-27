@@ -1,0 +1,5 @@
+# Ghostty config — linked to ~/.config/ghostty/config.ghostty by `dots ghostty`.
+# All options: ghostty +show-config --default --docs
+
+font-family = "Iosevka Nerd Font Mono"
+font-size = 12
