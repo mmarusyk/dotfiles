@@ -3,6 +3,6 @@
 PROFILE=(
   core ssh git zsh fonts
   mise nodejs bun dotnet ruby elixir
-  rtk claude
+  rtk claude docker
   vscode ghostty chrome obsidian
 )
