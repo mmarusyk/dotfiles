@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# The update step's report detail: up to date, or updated from one version to another.
+# Report details for update (up to date, from one version to another) and delete.
 
 setup() {
   load helpers
@@ -27,4 +27,12 @@ update_detail() {
 @test "a change that keeps the version reports only the version" {
   NEW=1.0 run update_detail
   [ "$output" = "changed|updated to 1.0" ]
+}
+
+@test "a delete reports the version it removed" {
+  export DOTS_COMMAND=delete
+  app demo 'app_status() { if [ -f "$HOME/ver" ]; then cat "$HOME/ver"; else return 1; fi; }
+app_delete() { run rm "$HOME/ver"; }'
+  run dots_sh 'DOTS_ORDER=(demo); DOTS_CLI_APPS=(demo); _dots_delete_one demo 2>/dev/null; printf "%s|%s" "$(dots_result_get demo)" "$(dots_detail_get demo)"'
+  [ "$output" = "changed|deleted 1.0" ]
 }

@@ -43,7 +43,10 @@ dots_sudo_start() {
     log_error "sudo is required but not installed"
     exit 3
   fi
-  if ! sudo -n true 2>/dev/null; then
+  # -v refreshes the credentials without running a command: sudo-rs runs a
+  # command in a pty and puts the terminal in raw mode meanwhile, which breaks
+  # the line endings of anything dots prints at that moment.
+  if ! sudo -n -v </dev/null 2>/dev/null; then
     if [ ! -t 0 ]; then
       log_error "sudo needs a password and there is no terminal to ask on"
       exit 3
@@ -56,7 +59,7 @@ dots_sudo_start() {
   fi
   (
     while kill -0 "$$" 2>/dev/null; do
-      sudo -n true 2>/dev/null || exit 0
+      sudo -n -v </dev/null || exit 0
       sleep 50
     done
   ) >/dev/null 2>&1 &

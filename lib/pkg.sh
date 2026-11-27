@@ -200,7 +200,7 @@ dots_default_delete() {
       brew) brew+=("$name") ;;
       cask) cask+=("$name") ;;
       snap) run sudo snap remove "$name" ;;
-      mise) run mise unuse -g "${name%%@*}" ;;
+      mise) run mise unuse -g --yes "${name%%@*}" ;;  # dots already decided; no mise prompt
     esac
   done
   if [ "${#apt[@]}" -gt 0 ]; then _dots_apt remove -y "${apt[@]}"; fi

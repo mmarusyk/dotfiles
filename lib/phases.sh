@@ -201,12 +201,12 @@ _dots_configure_one() {
 }
 
 _dots_delete_one() {
-  local app=$1 other rc
+  local app=$1 other rc ver
   if [ "$(dots_meta "$app" protected)" = true ] && ! _dots_in_list "$app" ${DOTS_CLI_APPS[@]+"${DOTS_CLI_APPS[@]}"}; then
     dots_result_set "$app" skipped "protected; name it to delete it"
     return 0
   fi
-  if ! dots_status_of "$app" >/dev/null; then
+  if ! ver=$(dots_status_of "$app"); then
     dots_result_set "$app" skipped "not installed"
     return 0
   fi
@@ -237,7 +237,13 @@ _dots_delete_one() {
     esac
   fi
   log_info "deleting $app"
-  _dots_spawn_or_fail "$app" delete
+  _dots_spawn_or_fail "$app" delete || return 1
+  if [ "$(dots_result_get "$app")" != changed ]; then return 0; fi
+  if [ "$DOTS_DRY_RUN" = true ]; then
+    dots_detail_add "$app" "would delete"
+  else
+    dots_detail_add "$app" "deleted${ver:+ $ver}"
+  fi
 }
 
 # dots_phase PHASE: runs install, update, configure or delete across all apps.
