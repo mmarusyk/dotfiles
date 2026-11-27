@@ -1,118 +1,229 @@
 #!/usr/bin/env bash
+# dots: CLI entry. Parses flags, runs the guards, and dispatches the command.
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-export ROOT_DIR
+# Find the repo root from this script's real path (it may be a symlink in
+# ~/.local/bin). Plain readlink, since macOS has no readlink -f before 12.3.
+_dots_self=${BASH_SOURCE[0]}
+while [ -L "$_dots_self" ]; do
+  _dots_dir=$(cd -P "$(dirname "$_dots_self")" && pwd)
+  _dots_self=$(readlink "$_dots_self")
+  case $_dots_self in /*) ;; *) _dots_self=$_dots_dir/$_dots_self ;; esac
+done
+DOTS_ROOT=$(cd -P "$(dirname "$_dots_self")/.." && pwd)
+DOTS_LIB=$DOTS_ROOT/lib
+export DOTS_ROOT DOTS_LIB
+unset _dots_self _dots_dir
 
-source "$ROOT_DIR/lib/utils.sh"
-source "$ROOT_DIR/lib/packages.sh"
-for f in "$ROOT_DIR/lib/apps/"*.sh; do source "$f"; done
+for _dots_m in log os run env resolve deps pkg link guard report phases; do
+  # shellcheck source=/dev/null
+  . "$DOTS_LIB/$_dots_m.sh"
+done
+for _dots_m in "$DOTS_LIB"/commands/*.sh; do
+  # shellcheck source=/dev/null
+  . "$_dots_m"
+done
+unset _dots_m
 
-# ── Defaults ───────────────────────────────────────────────────────────────────
-DRY_RUN=false
-VERBOSE=false
-MODE="install"
-PROFILE_NAME="default"
-APPS=()
+dots_usage() {
+  cat <<'EOF'
+Usage: dots <command> [flags] [app...]
 
-# ── Usage ──────────────────────────────────────────────────────────────────────
-usage() {
-  cat <<EOF
-Usage: dots [options] [app...]
+Commands:
+  install      bootstrap, install, configure and verify
+  update       upgrade each app's own packages, then verify
+  delete       remove apps and their configs (reverse dependency order)
+  configure    link and render configs, then verify
+  status       show installed state, version and config state (read-only)
+  doctor       check this machine and the repo (read-only)
+  self-update  fast-forward this repo to its remote
 
-Options:
-  -p, --profile <name>  Profile to use from profiles/ (default: default)
-  -m, --mode <mode>     Mode: install | update | destroy | config  (default: install)
-  -d, --dry-run         Print commands without executing
-  -v, --verbose         Print each command before running
-  -h, --help            Show this help
+Flags:
+  -p, --profile <name>      profile from profiles/ (default: default)
+  -n, --dry-run             show the plan; read-only checks still run
+  -v, --verbose             print every command run
+  -y, --yes                 accept every prompt
+  -c, --continue-on-error   keep going after a failed app
+  -h, --help                show this help
 
-Examples:
-  ./bin/dots                        Install default profile
-  ./bin/dots --profile work         Install work profile
-  ./bin/dots vscode nodejs          Install specific apps
-  ./bin/dots --mode update          Update all apps
-  ./bin/dots --mode config          Re-link all configs
-  ./bin/dots --dry-run --verbose    Preview install
+App names replace the profile. Exit codes: 0 ok, 1 an app failed (or, for
+status, something is not installed or has drifted), 2 usage error,
+3 environment error.
 EOF
 }
 
-# ── Argument parsing ───────────────────────────────────────────────────────────
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    -p|--profile) PROFILE_NAME="$2"; shift 2 ;;
-    -m|--mode)    MODE="$2";         shift 2 ;;
-    -d|--dry-run) DRY_RUN=true;      shift ;;
-    -v|--verbose) VERBOSE=true;      shift ;;
-    -h|--help)    usage; exit 0 ;;
-    -*) log_error "Unknown option: $1"; usage; exit 1 ;;
-    *)  APPS+=("$1"); shift ;;
-  esac
-done
-
-export DRY_RUN VERBOSE MODE
-
-detect_os
-
-if [[ "$DETECTED_OS" == "unknown" ]]; then
-  log_error "Unsupported OS. Supported: ubuntu, macos"
-  exit 1
-fi
-
-profile_file="$ROOT_DIR/profiles/${PROFILE_NAME}.sh"
-if [[ ! -f "$profile_file" ]]; then
-  log_error "Profile '$PROFILE_NAME' not found at $profile_file"
-  exit 1
-fi
-# shellcheck source=/dev/null
-source "$profile_file"
-
-# shellcheck source=/dev/null
-[[ -f "$ROOT_DIR/.env" ]] && source "$ROOT_DIR/.env"
-
-# ── Dispatcher ─────────────────────────────────────────────────────────────────
-dispatch() {
-  local app=$1
-  local fn_app="${app//-/_}"   # hyphens → underscores for function names
-
-  log_info "[$MODE] $app"
-
-  local custom_fn="custom_${MODE}_${fn_app}"
-  if declare -f "$custom_fn" > /dev/null 2>&1; then
-    "$custom_fn"
-    return
-  fi
-
-  case "$MODE" in
-    install)
-      pkg_install "$app"
-      local config_fn="config_${fn_app}"
-      declare -f "$config_fn" > /dev/null 2>&1 && "$config_fn"
-      ;;
-    update)  pkg_update  "$app" ;;
-    destroy) pkg_destroy "$app" ;;
-    config)
-      local config_fn="config_${fn_app}"
-      if declare -f "$config_fn" > /dev/null 2>&1; then
-        "$config_fn"
-      else
-        log_warn "No config defined for $app — skipping"
-      fi
-      ;;
-    *)
-      log_error "Unknown mode: $MODE"
-      exit 1
-      ;;
-  esac
+dots_usage_error() {
+  log_error "$1"
+  printf 'Run dots --help for usage.\n' >&2
+  exit 2
 }
 
-# ── Resolve targets ────────────────────────────────────────────────────────────
-targets=( "${APPS[@]:-${PROFILE[@]}}" )
+# dots_load_targets: the apps on the command line, or the profile's apps.
+dots_load_targets() {
+  local file app list
+  DOTS_TARGETS=()
+  if [ "${#DOTS_CLI_APPS[@]}" -gt 0 ]; then
+    if [ "$DOTS_PROFILE_SET" = true ]; then log_warn "app names given; ignoring --profile $DOTS_PROFILE"; fi
+    DOTS_TARGETS=("${DOTS_CLI_APPS[@]}")
+  else
+    file="$DOTS_ROOT/profiles/$DOTS_PROFILE.sh"
+    if ! [[ $DOTS_PROFILE =~ $DOTS_APP_NAME_RE ]] || [ ! -f "$file" ]; then
+      dots_usage_error "no profile '$DOTS_PROFILE' (looked for $file)"
+    fi
+    # shellcheck source=/dev/null
+    list=$(. "$file" && printf '%s\n' ${PROFILE[@]+"${PROFILE[@]}"})
+    while IFS= read -r app; do
+      if [ -n "$app" ]; then DOTS_TARGETS+=("$app"); fi
+    done <<<"$list"
+  fi
+  if [ "${#DOTS_TARGETS[@]}" -eq 0 ]; then dots_usage_error "no apps to act on"; fi
+  for app in "${DOTS_TARGETS[@]}"; do
+    dots_app_exists "$app" || dots_usage_error "unknown app: $app (no apps/$app.sh or apps/$app/)"
+  done
+}
 
-log_info "mode=$MODE | os=$DETECTED_OS | targets=${targets[*]}"
+# dots_start_log: one log file per changing run; the last 10 are kept.
+dots_start_log() {
+  local dir="$DOTS_STATE/logs" logs=() f n
+  mkdir -p "$dir"
+  DOTS_LOG_FILE="$dir/$DOTS_RUN_ID-$DOTS_COMMAND.log"
+  export DOTS_LOG_FILE
+  : >>"$DOTS_LOG_FILE"
+  for f in "$dir"/*.log; do
+    if [ -f "$f" ]; then logs+=("$f"); fi
+  done
+  n=${#logs[@]}
+  while [ "$n" -gt 10 ]; do
+    rm -f "${logs[$((${#logs[@]} - n))]}"
+    n=$((n - 1))
+  done
+  log_debug "dots $DOTS_COMMAND · $(dots_scope_label) · $DOTS_OS $DOTS_OS_VERSION $DOTS_ARCH · bash $BASH_VERSION"
+}
 
-for app in "${targets[@]}"; do
-  dispatch "$app"
-done
+# shellcheck disable=SC2034  # globals read by lib/*.sh
+dots_main() {
+  local cmd='' mutating=false
+  DOTS_DRY_RUN=false
+  DOTS_VERBOSE=false
+  DOTS_YES=false
+  DOTS_CONTINUE=false
+  DOTS_PROFILE=default
+  DOTS_PROFILE_SET=false
+  DOTS_CLI_APPS=()
 
-log_success "Done."
+  while [ $# -gt 0 ]; do
+    case $1 in
+      -p | --profile)
+        [ $# -ge 2 ] || dots_usage_error "$1 needs a profile name"
+        DOTS_PROFILE=$2
+        DOTS_PROFILE_SET=true
+        shift 2
+        continue
+        ;;
+      --profile=*)
+        DOTS_PROFILE=${1#*=}
+        DOTS_PROFILE_SET=true
+        ;;
+      -n | --dry-run) DOTS_DRY_RUN=true ;;
+      -v | --verbose) DOTS_VERBOSE=true ;;
+      -y | --yes) DOTS_YES=true ;;
+      -c | --continue-on-error) DOTS_CONTINUE=true ;;
+      -h | --help)
+        dots_usage
+        exit 0
+        ;;
+      --)
+        shift
+        DOTS_CLI_APPS+=("$@")
+        break
+        ;;
+      -*) dots_usage_error "unknown flag: $1" ;;
+      *)
+        if [ -z "$cmd" ]; then cmd=$1; else DOTS_CLI_APPS+=("$1"); fi
+        ;;
+    esac
+    shift
+  done
+
+  if [ -z "$cmd" ]; then
+    dots_usage >&2
+    exit 2
+  fi
+  case $cmd in
+    install | update | delete | configure) mutating=true ;;
+    self-update) mutating=true ;;
+    status | doctor) ;;
+    *) dots_usage_error "unknown command: $cmd" ;;
+  esac
+  case $cmd in
+    doctor | self-update)
+      if [ "${#DOTS_CLI_APPS[@]}" -gt 0 ]; then dots_usage_error "$cmd takes no app names"; fi
+      ;;
+  esac
+
+  DOTS_COMMAND=$cmd
+  DOTS_STATE=${DOTS_STATE:-$HOME/.local/state/dots}
+  DOTS_RUN_ID=$(date +%Y-%m-%dT%H-%M-%S)
+  DOTS_STOPPED=false
+  DOTS_BROKEN=''
+  DOTS_ORDER=()
+  export DOTS_DRY_RUN DOTS_VERBOSE DOTS_YES DOTS_STATE DOTS_RUN_ID
+
+  dots_detect_os
+  if [ "$cmd" = doctor ]; then
+    dots_cmd_doctor
+    exit $?
+  fi
+  if [ "$DOTS_OS" = unknown ]; then
+    log_error "unsupported OS; dots supports ubuntu and macos"
+    exit 3
+  fi
+  dots_guard_root
+  if ! dots_env_load; then
+    log_error "fix .env and run again"
+    exit 3
+  fi
+  if [ "$DOTS_OS" = macos ]; then dots_brew_path || true; fi
+
+  DOTS_RUN_DIR=$(mktemp -d "${TMPDIR:-/tmp}/dots-run.XXXXXX")
+  export DOTS_RUN_DIR
+  dots_traps
+
+  if [ "$mutating" = true ] && [ "$DOTS_DRY_RUN" != true ]; then
+    dots_lock
+    dots_start_log
+  fi
+
+  if [ "$cmd" = self-update ]; then
+    dots_cmd_self_update
+    exit $?
+  fi
+
+  dots_load_targets
+  case $cmd in
+    install | update | configure) dots_expand_deps || exit 2 ;;
+  esac
+  dots_sort || exit 2
+
+  local app
+  for app in "${DOTS_ORDER[@]}"; do
+    if [ "$(dots_meta "$app" supported)" != yes ]; then
+      dots_result_set "$app" unsupported "no package data or install script for $DOTS_OS"
+    fi
+  done
+
+  if [ "$cmd" = status ]; then
+    dots_cmd_status
+    exit $?
+  fi
+
+  if [ "$DOTS_OS" = ubuntu ] && [ "$DOTS_DRY_RUN" != true ]; then dots_sudo_start; fi
+
+  DOTS_REPORT_READY=true
+  "dots_cmd_$cmd"
+  dots_report_print
+  if [ "$DOTS_STOPPED" = true ] || dots_any_failed; then exit 1; fi
+  exit 0
+}
+
+dots_main "$@"

@@ -1,11 +1,8 @@
 #!/usr/bin/env bash
-
+# shellcheck disable=SC2034  # read by bin/dots
 PROFILE=(
-  core identification ssh
-  git zsh mise
-  vscode fonts
-  nodejs claude rtk ruby elixir
-  ghostty
-  chrome obsidian
-  gimp libreoffice vlc
+  core ssh git zsh fonts
+  mise nodejs bun dotnet ruby elixir
+  rtk claude
+  vscode ghostty chrome obsidian
 )

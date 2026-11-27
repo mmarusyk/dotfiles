@@ -4,72 +4,52 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-Shell-based dotfiles manager. Three layers:
-1. `lib/packages.sh` — data: app → package name per OS (no logic)
-2. `lib/apps/*.sh` — custom install/update/destroy/config functions (only for non-standard apps)
-3. `lib/utils.sh` — `run_cmd`, `pkg_install`/`pkg_update`/`pkg_destroy`, `detect_os`, logging
+A bash dotfiles engine for `ubuntu` and `macos` (anything else exits 3). It must stay **bash 3.2-compatible** so it runs on stock macOS. Entry point: `bin/dots <command> [flags] [app...]`, commands `install update delete configure status doctor self-update`. User-facing docs live in `docs/` (README links to them; keep them in sync with code changes); the design note is "Dotfiles Design" in the Obsidian vault.
 
-Entry point: `bin/dots`. Config files symlinked via GNU Stow from `config/`.
+- `apps/` — one app per `apps/NAME.sh` (data plus optional `app_*` functions) and/or `apps/NAME/[OS/]CMD.sh` command files
+- `configs/NAME/` — config files laid out as under `~`; `configs/NAME/{ubuntu,macos}/` override file by file
+- `profiles/*.sh` — `PROFILE=(...)`
+- `lib/` — the engine; `lib/runner.sh` runs one app command in a fresh bash process
 
-## Supported OSes
+## How a run works
 
-`ubuntu` and `macos` (detected via `detect_os()` in `lib/utils.sh`). Any other OS is `unknown` and `bin/dots` exits.
+`bin/dots` parses flags, runs the guards (OS, not root, `.env` parses, lock), resolves targets (CLI apps replace the profile), adds missing `DEPENDS`, sorts them, then runs phases across all apps (`lib/phases.sh`):
 
-## Dispatch flow
+| Command | Phases |
+|---|---|
+| `install` | bootstrap → install → configure → verify |
+| `update` | bootstrap → update → verify |
+| `delete` | delete → verify (reverse order) |
+| `configure` | configure → verify |
+| `status` | verify (read-only) |
 
-`bin/dots` resolves each app through this priority chain:
-
-1. `custom_${MODE}_${fn_app}` — if defined in any `lib/apps/*.sh`, called exclusively
-2. `pkg_install`/`pkg_update`/`pkg_destroy` — looks up `PKG_${DETECTED_OS}[app]` and calls the right package manager
-3. `config_${fn_app}` — called automatically after `pkg_install` (not after custom install; call it yourself inside the custom function)
-
-App names with hyphens are converted to underscores for function lookups (`fn_app="${app//-/_}"`).
-
-## Adding an app
-
-**Standard app** (package manager install): add one entry per OS to `lib/packages.sh`. No other changes.
-
-**Custom app** (GitHub release, manual steps, etc.): create `lib/apps/NAME.sh`. Define only the functions you need:
-- `custom_install_NAME` — overrides `pkg_install` entirely; call `config_NAME` yourself at the end
-- `custom_update_NAME` — overrides `pkg_update` entirely
-- `custom_destroy_NAME` — overrides `pkg_destroy` entirely
-- `config_NAME` — symlinks or post-install setup; called after `pkg_install` automatically
-
-Files in `lib/apps/` are sourced automatically — no registration needed.
-
-**Config files**: place under `config/<app>/` following Stow layout (mirrors `~/`). Linked by `--mode config`.
+Each app command is resolved, first match wins: `apps/A/O/C.sh` → `apps/A/C.sh` → `app_C` in `apps/A.sh` → `dots_default_C` (`lib/pkg.sh`, `lib/link.sh`). `dots_next` runs the next level down.
 
 ## Key conventions
 
-- All side-effecting commands go through `run_cmd` — never call `sudo`, `curl`, `ln` etc. directly. This gives dry-run and verbose support for free.
-- For pipes that can't use `run_cmd`, guard with `[[ "$DRY_RUN" != "true" ]]`.
-- Empty string in `packages.sh` means "no standard package — a custom function handles it." `pkg_install` errors if no package and no custom function exists; `pkg_update`/`pkg_destroy` warn and skip.
+- Every side effect goes through `run` (dry-run, verbose, masking). Pipes: `run bash -c '…' _ args`. Downloads: `dots_fetch` / `dots_run_script` with a checksum; never `curl | sh`.
+- `status` exits 0 when installed and may print a version on stdout. Logs go to stderr.
+- App and command scripts run with `set -euo pipefail` in their own process. Don't end a function with `[ … ] && cmd` (a false test fails the caller); use `if`. Don't pipe into `grep -q` (SIGPIPE under `pipefail`); redirect `grep` to `/dev/null`.
+- Helpers that assign through `printf -v` use uniquely prefixed locals, because bash scoping is dynamic.
+- Empty arrays under `set -u`: `${a[@]+"${a[@]}"}`.
+- Not allowed (bash 3.2): `declare -A`, `declare -g`, `mapfile`/`readarray`, `${x,,}`/`${x^^}`, namerefs, `[[ -v ]]`, `|&`, `&>>`, negative array indexes, quoted replacements in `${x//p/"$r"}` (use `_dots_replace`).
+- Downloads are verified: pinned commit/version + SHA-256 in the app file (`apps/zsh.sh`, `apps/fonts.sh`, `apps/rtk.sh`, `lib/pkg.sh` for Homebrew), or the checksum the project publishes for rolling releases (`apps/claude.sh` manifest, Google's apt index for `apps/chrome/ubuntu/install.sh`). Bumping a pin means updating both lines.
 
-## Linting
+## Adding an app
 
-CI runs ShellCheck on `bin/` and `lib/` at `--severity=warning`. Run locally:
+Data-only app: create `apps/NAME.sh` with `APT=`, `SNAP=` (+ `SNAP_CLASSIC=true`), `BREW=`, `CASK=` and/or `MISE=` (with `DEPENDS=(mise)`), plus `DEPENDS=(...)` if needed. The runner unsets these names before loading an app, so the environment (snapd exports `SNAP`) can't leak in. Override a command with `app_CMD()` or `apps/NAME/[OS/]CMD.sh`. An app with no package data must define `status`. Config files go under `configs/NAME/`.
 
-```bash
-find bin/ lib/ -type f -name "*.sh" | xargs shellcheck --severity=warning
-```
-
-## Profiles
-
-`profiles/default.sh` defines `PROFILE=(...)`. Add a new `.sh` file to create a new profile — no other changes needed.
-
-## Testing / dry-run
-
-Use `--dry-run --verbose` to preview any operation without side effects:
+## Tests and linting
 
 ```bash
-./bin/dots --dry-run --verbose
-./bin/dots --dry-run --verbose --mode update
-./bin/dots --dry-run --verbose rtk claude   # single apps
+shellcheck --severity=warning -x install.sh bin/dots tests/*.sh $(find lib apps profiles -name '*.sh') tests/unit/*.bats tests/unit/*.bash
+tests/unit.sh                 # bats under bash 3.2 and 5.2, in containers (docker or podman)
+tests/unit.sh 3.2             # one version
+tests/idempotency.sh          # ubuntu:24.04: install twice, status, delete twice
+bin/dots install --dry-run -v # preview on this machine
 ```
 
-## Interactive menu
-
-`bin/menu` is an interactive TUI (requires `gum`, installed automatically on first run). It wraps `bin/dots` for browsing and managing apps without flags.
+Unit tests use a throwaway `DOTS_ROOT`/`HOME` per test (`tests/unit/helpers.bash`); run engine code through `dots_sh` or `runner`, never by sourcing `lib/run.sh` into bats (it would replace bats' `run`).
 
 ## Git commit messages
 

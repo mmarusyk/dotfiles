@@ -1,6 +1,4 @@
 _old
-
-# Machine-local overrides (never commit)
-config/local/
+tmp/*
 *.local
 .env

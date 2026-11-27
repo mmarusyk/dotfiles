@@ -1,0 +1,165 @@
+# Apps and configs
+
+## Apps
+
+The default profile installs every app below. Arrows point from an app to what it needs, so dependencies install first and are deleted last:
+
+```mermaid
+flowchart BT
+  git --> core
+  zsh --> core
+  zsh --> git
+  fonts --> core
+  mise --> core
+  nodejs --> mise
+  bun --> mise
+  dotnet --> mise
+  ruby --> mise
+  elixir --> mise
+  claude --> rtk
+  ssh
+  vscode
+  ghostty
+  chrome
+  obsidian
+  classDef protected stroke-dasharray: 5 3
+  class core,ssh protected
+```
+
+Dashed boxes are protected apps.
+
+| App | What it sets up | Ubuntu | macOS |
+|---|---|---|---|
+| `core` | base tools: build-essential, curl, wget, unzip, gnupg. Protected | apt | Homebrew (curl, wget) |
+| `ssh` | an ed25519 key, created once. Protected; delete moves the keys to the backups folder | apt (openssh-client) | built in |
+| `git` | git, plus `~/.gitconfig` rendered with your name and email | apt | Homebrew |
+| `zsh` | zsh, oh-my-zsh (pinned), `~/.zshrc`, and zsh as your login shell | apt | Homebrew |
+| `fonts` | Iosevka Nerd Font | pinned release in `~/.local/share/fonts` | cask |
+| `mise` | the mise version manager | mise's apt repo | Homebrew |
+| `nodejs` | Node.js LTS | mise | mise |
+| `bun` | Bun (latest) | mise | mise |
+| `dotnet` | .NET SDK 10 | mise | mise |
+| `ruby` | Ruby (latest) | mise | mise |
+| `elixir` | Erlang and Elixir (latest) | mise | mise |
+| `rtk` | rtk, plus `~/.config/rtk/config.toml` | pinned release in `~/.local/bin` | Homebrew |
+| `claude` | Claude Code, plus `~/.claude/settings.json` and the status line script. Its settings call the rtk hook | native build, checked against Anthropic's manifest | same |
+| `vscode` | VS Code, a copied `settings.json`, and the vim and Claude Code extensions | snap | cask |
+| `ghostty` | Ghostty, plus `~/.config/ghostty/config.ghostty` | snap | cask |
+| `chrome` | Google Chrome (x86_64 only on Ubuntu) | Google's `.deb`, checked against Google's apt index; then Google's own apt source | cask |
+| `obsidian` | Obsidian | snap | cask |
+
+## Adding an app
+
+An app exists if `apps/NAME.sh` or `apps/NAME/` exists. Most apps are data only:
+
+```bash
+# apps/ripgrep.sh
+DEPENDS=(core)     # other apps; added automatically if missing
+APT="ripgrep"      # ubuntu packages (space-separated)
+BREW="ripgrep"     # macOS formulae
+```
+
+| Field | |
+|---|---|
+| `DEPENDS=(...)` | other apps this one needs |
+| `APT` | Ubuntu packages |
+| `SNAP`, `SNAP_CLASSIC=true` | Ubuntu snaps, and whether they need `--classic` |
+| `BREW`, `CASK` | macOS formulae and casks |
+| `MISE` | global mise tools on both OSes, e.g. `"ruby@latest"`; add `DEPENDS=(mise)` |
+| `APT_KEY`, `APT_REPO` | a third-party apt repo; `%KEY%` and `%ARCH%` in `APT_REPO` are filled in |
+| `BREW_TAP` | a Homebrew tap |
+| `PROTECTED=true` | delete only when named, and confirmed |
+| `COPY=(path ...)` | config files to copy instead of symlink |
+
+App data is read only from the app file; variables with the same names in your environment are ignored. An app with no package data on an OS and no install script is reported as `unsupported` there and skipped. An app with no package data at all must define `status`; `doctor` and the tests check this.
+
+## Overriding a command
+
+For command `C` of app `A` on OS `O`, the first of these that exists runs:
+
+1. `apps/A/O/C.sh`
+2. `apps/A/C.sh`
+3. the function `app_C` in `apps/A.sh`
+4. the engine default
+
+```mermaid
+flowchart TD
+  start(["dots runs command C for app A on OS O"]) --> l1{"apps/A/O/C.sh<br/>exists?"}
+  l1 -- yes --> r1["run it"]
+  l1 -- no --> l2{"apps/A/C.sh<br/>exists?"}
+  l2 -- yes --> r2["run it"]
+  l2 -- no --> l3{"app_C defined<br/>in apps/A.sh?"}
+  l3 -- yes --> r3["run it"]
+  l3 -- no --> r4["engine default<br/>dots_default_C"]
+  r1 -. dots_next .-> l2
+  r2 -. dots_next .-> l3
+  r3 -. dots_next .-> r4
+```
+
+Inside any level, `dots_next` runs the next level down, so an override can add to the default instead of replacing it:
+
+```bash
+app_configure() {
+  dots_next          # link configs/A/ as usual
+  run some-extra-step
+}
+```
+
+Commands are `bootstrap`, `install`, `update`, `delete`, `configure` and `status`. `status` exits 0 when installed and may print a version. Each command runs in a fresh bash process with `set -euo pipefail`.
+
+| Command | Engine default |
+|---|---|
+| `bootstrap` | writes `APT_KEY`, `APT_REPO` and `BREW_TAP` only if their content differs |
+| `install` | installs the missing packages: system packages first, then `mise use -g` for each `MISE` tool |
+| `update` | upgrades only the app's own packages, when an upgrade exists (`apt`, `snap refresh`, `brew upgrade`, `mise outdated`) |
+| `delete` | removes the configs, then uninstalls the packages (`mise unuse -g` for mise tools) |
+| `configure` | links the files under `configs/A/` |
+| `status` | all packages installed (`dpkg-query`, `snap list`, `brew list`, `mise ls --global`) |
+
+## What scripts can use
+
+Variables: `DOTS_ROOT`, `DOTS_OS`, `DOTS_OS_VERSION`, `DOTS_ARCH`, `DOTS_DESKTOP`, `DOTS_APP`, `DOTS_DRY_RUN`, `DOTS_YES`, `DOTS_STATE`.
+
+| Helper | |
+|---|---|
+| `run CMD…` | every side effect goes through this (dry-run, verbose, masking). For pipes: `run bash -c '…' _ args` |
+| `dots_fetch URL DEST [SHA256]` | download, check the checksum, move into place |
+| `dots_run_script URL SHA256 -- ARGS` | download a script, check it, run it. Never `curl \| sh` |
+| `dots_env KEY "Prompt"` | make sure `KEY` has a value, asking and saving it if needed |
+| `confirm "msg"` | yes/no prompt; `--yes` answers yes |
+| `has CMD`, `dots_require CMD…` | check for commands; `dots_require` fails the app if one is missing |
+| `dots_detail "text"` | add text to the app's row in the report |
+| `log_info`, `log_ok`, `log_warn`, `log_error` | logging |
+
+## Configs
+
+Files under `configs/A/` go to the same path under `~`. `configs/A/O/path` overrides `configs/A/path`, file by file; the folder names `ubuntu` and `macos` are reserved at the top of `configs/A/`.
+
+| File | How it's placed |
+|---|---|
+| normal file | symlinked |
+| `*.tmpl` | `{{KEY}}` filled from the environment or `.env`, written as a copy. A missing key is an error |
+| listed in `COPY` | copied |
+
+Each file is placed like this, so a second run changes nothing:
+
+```mermaid
+flowchart TD
+  f(["config file → ~/path"]) --> ok{"target already<br/>correct?"}
+  ok -- yes --> keep["no change"]
+  ok -- no --> miss{"target<br/>missing?"}
+  miss -- yes --> place["create parent folders<br/>and place the file"]
+  miss -- no --> ours{"still what dots<br/>placed last time?"}
+  ours -- yes --> replace["replace it, no backup"]
+  ours -- no --> ask{"ask: replace?<br/>(--yes accepts)"}
+  ask -- yes --> backup["move the old file to<br/>backups/&lt;run-id&gt;/<br/>then place"]
+  ask -- no --> skip["skip; the file stays yours"]
+  place --> rec[("record in<br/>links/&lt;app&gt;.list")]
+  replace --> rec
+  backup --> rec
+  keep --> rec
+```
+
+"Correct" means our symlink for a linked file, or identical content for a copy or template. A recorded file whose source has gone from the repo is removed, if it's still the one dots placed.
+
+`delete` removes only symlinks into the repo and copies that still match what dots placed, then offers to restore the latest backup. Copies you edited are left in place with a warning.

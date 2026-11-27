@@ -1,10 +1,13 @@
-name: Lint
+name: CI
 
 on:
   push:
     branches: [master]
   pull_request:
     branches: [master]
+
+permissions:
+  contents: read
 
 jobs:
   shellcheck:
@@ -16,33 +19,31 @@ jobs:
       - name: Install shellcheck
         run: sudo apt-get install -y shellcheck
 
-      - name: Run shellcheck on bin/ and lib/
+      - name: Run shellcheck
         run: |
-          find bin/ lib/ -type f \( -name "*.sh" -o -name "install" -o -name "update_all" \) | \
-            xargs shellcheck --severity=warning
+          shellcheck --severity=warning -x install.sh bin/dots tests/*.sh \
+            $(find lib apps profiles -type f -name '*.sh') \
+            $(find tests -type f \( -name '*.bats' -o -name '*.bash' \))
 
-  yamllint:
-    name: YAML Lint
+  unit:
+    name: Unit tests (bash ${{ matrix.bash }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        bash: ["3.2", "5.2"]
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install yamllint
-        run: pip install yamllint
+      - name: Run bats in the bash:${{ matrix.bash }} container
+        run: tests/unit.sh ${{ matrix.bash }}
 
-      - name: Run yamllint on manifests/
-        run: yamllint -c .yamllint.yml manifests/
-
-  dry-run-ubuntu:
-    name: Dry Run (Ubuntu)
+  idempotency:
+    name: Idempotency (ubuntu 24.04)
     runs-on: ubuntu-latest
+    needs: [shellcheck, unit]
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install yq
-        run: |
-          sudo wget -qO /usr/local/bin/yq https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64
-          sudo chmod +x /usr/local/bin/yq
-
-      - name: Dry-run default profile
-        run: ./bin/install --dry-run --verbose
+      - name: install twice, status, delete twice
+        run: tests/idempotency.sh
