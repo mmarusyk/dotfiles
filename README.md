@@ -33,7 +33,6 @@ dotfiles/
 ├── lib/
 │   ├── packages.sh      # Data: app → package name per OS (one row per app, no logic)
 │   ├── apps/            # One file per app — only for non-standard installs
-│   │   ├── iterm2.sh
 │   │   ├── fonts.sh
 │   │   ├── vscode.sh
 │   │   └── ...
@@ -92,11 +91,11 @@ pkg_install() {
 Only apps that can't be installed via a standard package manager get a file. Everything else is handled by `pkg_install` automatically. Each file defines up to four functions — skip any that don't apply:
 
 ```bash
-# lib/apps/iterm2.sh
-custom_install_iterm2() { ... }
-custom_update_iterm2()  { ... }
-custom_destroy_iterm2() { ... }
-config_iterm2()         { ... }  # symlinks or post-install setup
+# lib/apps/vscode.sh
+custom_install_vscode() { ... }
+custom_update_vscode()  { ... }
+custom_destroy_vscode() { ... }
+config_vscode()         { ... }  # symlinks or post-install setup
 ```
 
 All files in `lib/apps/` are sourced automatically — no registration needed.

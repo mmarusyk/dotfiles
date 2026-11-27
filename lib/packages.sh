@@ -38,7 +38,6 @@ PKG_macos__mise="mise"
 PKG_macos__tmux="tmux"
 PKG_macos__rtk="rtk"
 PKG_macos__jetbrains_toolbox="" # custom install — lib/apps/jetbrains-toolbox.sh
-PKG_macos__iterm2=""            # custom install — lib/apps/iterm2.sh
 PKG_macos__gimp="gimp"
 PKG_macos__vlc="vlc"
 PKG_macos__libreoffice="libreoffice"
