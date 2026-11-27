@@ -55,7 +55,6 @@ _sw_emoji() {
     elixir)            echo "💧" ;;
     ssh)               echo "🔑" ;;
     identification)    echo "🪪" ;;
-    tmux)              echo "🪟" ;;
     core)              echo "🏗️ " ;;
     *)                 echo "📦" ;;
   esac

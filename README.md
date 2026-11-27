@@ -44,8 +44,6 @@ dotfiles/
 │   │   └── aliases.zsh
 │   ├── git/
 │   │   └── gitconfig
-│   ├── tmux/
-│   │   └── tmux.conf
 │   └── vscode/
 │       └── settings.json
 │
@@ -59,8 +57,8 @@ dotfiles/
 Each app is one line. Apps with identical package names across OSes are zero-cost to add:
 
 ```bash
-declare -A PKG_ubuntu=( [tmux]="tmux"  [fonts]="fonts-iosevka"           ... )
-declare -A PKG_macos=(  [tmux]="tmux"  [fonts]="font-iosevka-nerd-font"  ... )
+declare -A PKG_ubuntu=( [git]="git"  [fonts]="fonts-iosevka"           ... )
+declare -A PKG_macos=(  [git]="git"  [fonts]="font-iosevka-nerd-font"  ... )
 ```
 
 An empty value means "no standard package — fall back to a custom function."
