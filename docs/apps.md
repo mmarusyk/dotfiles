@@ -44,7 +44,7 @@ Dashed boxes are protected apps.
 | `rtk` | rtk, plus `~/.config/rtk/config.toml` | pinned release in `~/.local/bin` | Homebrew |
 | `claude` | Claude Code, plus `~/.claude/settings.json` and the status line script. Its settings call the rtk hook | native build, checked against Anthropic's manifest | same |
 | `vscode` | VS Code, a copied `settings.json`, and the vim and Claude Code extensions | snap | cask |
-| `ghostty` | Ghostty, plus `~/.config/ghostty/config.ghostty` | snap | cask |
+| `ghostty` | Ghostty, plus `~/.config/ghostty/config.ghostty`; on Ubuntu also the default terminal (`~/.config/xdg-terminals.list`, used by Ctrl+Alt+T and "Open in Terminal") | snap | cask |
 | `chrome` | Google Chrome (x86_64 only on Ubuntu) | Google's `.deb`, checked against Google's apt index; then Google's own apt source | cask |
 | `obsidian` | Obsidian | snap | cask |
 

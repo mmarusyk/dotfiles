@@ -1,0 +1,2 @@
+# Default terminal for xdg-terminal-exec (GNOME: Ctrl+Alt+T, "Open in Terminal").
+ghostty_ghostty.desktop
