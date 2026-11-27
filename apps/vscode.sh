@@ -7,7 +7,8 @@ SNAP_CLASSIC=true
 CASK="visual-studio-code"
 COPY=(".config/Code/User/settings.json" "Library/Application Support/Code/User/settings.json")
 
-VSCODE_EXTENSIONS="vscodevim.vim anthropic.claude-code"
+# Top-level only; VS Code installs their dependencies (C# runtime, Containers).
+VSCODE_EXTENSIONS="vscodevim.vim anthropic.claude-code ms-dotnettools.csdevkit ms-azuretools.vscode-docker ms-vscode-remote.remote-containers"
 
 app_configure() {
   local ext installed

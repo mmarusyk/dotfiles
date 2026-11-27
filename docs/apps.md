@@ -45,7 +45,7 @@ Dashed boxes are protected apps.
 | `rtk` | rtk, plus `~/.config/rtk/config.toml` | pinned release in `~/.local/bin` | Homebrew |
 | `claude` | Claude Code, plus `~/.claude/settings.json` and the status line script. Its settings call the rtk hook | native build, checked against Anthropic's manifest | same |
 | `docker` | Docker Engine, CLI, Compose and Buildx, all open source (no Docker Desktop). On Ubuntu configure adds you to the `docker` group (root-equivalent; log out and back in). On macOS Colima runs the engine in a Linux VM as a login service, and configure links Compose and Buildx into `~/.docker/cli-plugins`. Delete offers to remove the Colima VM with its images and volumes | apt (Ubuntu's `docker.io`) | Homebrew (`colima`, `docker`) |
-| `vscode` | VS Code, a copied `settings.json`, and the vim and Claude Code extensions | snap | cask |
+| `vscode` | VS Code, a copied `settings.json`, and extensions (Vim, Claude Code, C# Dev Kit, Docker, Dev Containers) | snap | cask |
 | `ghostty` | Ghostty, plus `~/.config/ghostty/config.ghostty`; on Ubuntu also the default terminal (`~/.config/xdg-terminals.list`, used by Ctrl+Alt+T and "Open in Terminal") | snap | cask |
 | `chrome` | Google Chrome (x86_64 only on Ubuntu) | Google's `.deb`, checked against Google's apt index; then Google's own apt source | cask |
 | `obsidian` | Obsidian | snap | cask |
