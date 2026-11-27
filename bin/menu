@@ -40,7 +40,6 @@ _app_has_mode() {
 
 _sw_emoji() {
   case "$1" in
-    docker)            echo "🐳" ;;
     vscode)            echo "💻" ;;
     git)               echo "🔧" ;;
     zsh)               echo "🐚" ;;

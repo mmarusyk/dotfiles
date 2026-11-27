@@ -110,7 +110,7 @@ Each file in [profiles/](profiles/) is a `PROFILE=(...)` array. The default is [
 
 ```bash
 # profiles/work.sh
-PROFILE=( core git zsh mise vscode docker nodejs )
+PROFILE=( core git zsh mise vscode nodejs )
 ```
 
 ```bash
@@ -123,7 +123,7 @@ PROFILE=( core git zsh mise vscode docker nodejs )
 
 ```bash
 ./bin/dots                      # Install everything
-./bin/dots docker nodejs        # Install specific apps
+./bin/dots vscode nodejs        # Install specific apps
 ./bin/dots --mode update        # Update all apps
 ./bin/dots --mode config        # Re-link all configs
 ./bin/dots --mode destroy       # Remove all apps

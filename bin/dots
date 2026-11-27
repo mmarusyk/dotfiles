@@ -30,7 +30,7 @@ Options:
 Examples:
   ./bin/dots                        Install default profile
   ./bin/dots --profile work         Install work profile
-  ./bin/dots docker nodejs          Install specific apps
+  ./bin/dots vscode nodejs          Install specific apps
   ./bin/dots --mode update          Update all apps
   ./bin/dots --mode config          Re-link all configs
   ./bin/dots --dry-run --verbose    Preview install

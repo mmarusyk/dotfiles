@@ -6,8 +6,6 @@
 # declare -A (associative arrays) requires bash 4+.
 
 # ubuntu
-PKG_ubuntu__kubernetes=""       # custom install — lib/apps/kubernetes.sh
-PKG_ubuntu__azure_cli=""        # custom install — lib/apps/azure-cli.sh
 PKG_ubuntu__git="git"
 PKG_ubuntu__zsh="zsh"
 PKG_ubuntu__mise=""             # curl installer — lib/apps/mise.sh
@@ -17,8 +15,6 @@ PKG_ubuntu__vlc="vlc"
 PKG_ubuntu__libreoffice="libreoffice"
 
 # macos
-PKG_macos__kubernetes=""        # custom install — lib/apps/kubernetes.sh
-PKG_macos__azure_cli="azure-cli"
 PKG_macos__git="git"
 PKG_macos__dotnet=""            # custom install — lib/apps/dotnet.sh
 PKG_macos__zsh="zsh"
