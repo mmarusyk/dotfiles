@@ -15,7 +15,6 @@ PKG_ubuntu__rtk=""              # install script  — lib/apps/rtk.sh
 PKG_ubuntu__gimp="gimp"
 PKG_ubuntu__vlc="vlc"
 PKG_ubuntu__libreoffice="libreoffice"
-PKG_ubuntu__anki=""             # custom install — lib/apps/anki.sh
 
 # macos
 PKG_macos__kubernetes=""        # custom install — lib/apps/kubernetes.sh

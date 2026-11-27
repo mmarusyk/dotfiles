@@ -8,5 +8,5 @@ PROFILE=(
   docker kubernetes
   ghostty
   chrome obsidian
-  gimp libreoffice vlc anki
+  gimp libreoffice vlc
 )
