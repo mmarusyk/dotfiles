@@ -158,7 +158,9 @@ dots_default_update() {
         ;;
       mise)
         out=$(mise outdated --json "${name%%@*}" 2>/dev/null) || true
-        if printf '%s' "$out" | grep "\"${name%%@*}\"" >/dev/null; then run mise use -g "$name"; fi
+        # `mise use` keeps an installed version that still matches (lts, 10);
+        # `mise upgrade` installs the newest one within that range.
+        if printf '%s' "$out" | grep "\"${name%%@*}\"" >/dev/null; then run mise upgrade "${name%%@*}"; fi
         ;;
     esac
   done

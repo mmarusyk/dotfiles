@@ -111,7 +111,7 @@ Commands are `bootstrap`, `install`, `update`, `delete`, `configure` and `status
 |---|---|
 | `bootstrap` | writes `APT_KEY`, `APT_REPO` and `BREW_TAP` only if their content differs |
 | `install` | installs the missing packages: system packages first, then `mise use -g` for each `MISE` tool |
-| `update` | upgrades only the app's own packages, when an upgrade exists (`apt`, `snap refresh`, `brew upgrade`, `mise outdated`) |
+| `update` | upgrades only the app's own packages, when an upgrade exists (`apt`, `snap refresh`, `brew upgrade`, `mise upgrade` within the configured range) |
 | `delete` | removes the configs, then uninstalls the packages (`mise unuse -g` for mise tools) |
 | `configure` | links the files under `configs/A/` |
 | `status` | all packages installed (`dpkg-query`, `snap list`, `brew list`, `mise ls --global`) |

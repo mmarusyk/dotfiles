@@ -21,8 +21,13 @@ fi
 versions=("$@")
 if [ "${#versions[@]}" -eq 0 ]; then versions=(3.2 5.2); fi
 
+# Tests that run the real repo must not see your .env: hide it behind an
+# empty file (it is mode 600, so the container user may not even read it).
+mounts=(-v "$root:/repo:ro" -v "$bats_dir:/bats:ro")
+if [ -e "$root/.env" ]; then mounts+=(-v /dev/null:/repo/.env:ro); fi
+
 for v in "${versions[@]}"; do
   echo "== bash $v"
-  "$engine" run --rm --user "$(id -u):$(id -g)" -v "$root:/repo:ro" -v "$bats_dir:/bats:ro" -w /repo \
+  "$engine" run --rm --user "$(id -u):$(id -g)" "${mounts[@]}" -w /repo \
     "docker.io/library/bash:$v" bash /bats/bin/bats tests/unit
 done

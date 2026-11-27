@@ -175,7 +175,7 @@ _dots_install_one() {
 }
 
 _dots_update_one() {
-  local app=$1 ver
+  local app=$1 ver new
   if ! ver=$(dots_status_of "$app"); then
     dots_result_set "$app" skipped "not installed"
     return 0
@@ -186,8 +186,12 @@ _dots_update_one() {
     dots_detail_add "$app" "would update"
   elif [ "$(dots_result_get "$app")" = ok ]; then
     dots_detail_add "$app" "up to date${ver:+ ($ver)}"
-  elif [ "$DOTS_DRY_RUN" != true ] && ver=$(dots_status_of "$app"); then
-    dots_detail_add "$app" "updated${ver:+ to $ver}"
+  elif [ "$DOTS_DRY_RUN" != true ] && new=$(dots_status_of "$app"); then
+    if [ -n "$ver" ] && [ -n "$new" ] && [ "$ver" != "$new" ]; then
+      dots_detail_add "$app" "updated from $ver to $new"
+    else
+      dots_detail_add "$app" "updated${new:+ to $new}"
+    fi
   fi
 }
 
