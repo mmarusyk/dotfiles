@@ -6,6 +6,9 @@ status_indicators = "symbols"
 [ui.toast]
 delivery = "herdr"
 
+[keys]
+remove_worktree = "prefix+shift+k"
+
 [[keys.command]]
 key = "cmd+shift+g"
 type = "plugin_action"
