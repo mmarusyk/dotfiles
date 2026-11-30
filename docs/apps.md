@@ -2,7 +2,7 @@
 
 ## Apps
 
-The default profile installs every app below. Arrows point from an app to what it needs, so dependencies install first and are deleted last:
+The default profile installs every app below except `herdr`; install it by name (`dots install herdr`). Arrows point from an app to what it needs, so dependencies install first and are deleted last:
 
 ```mermaid
 flowchart BT
@@ -16,6 +16,8 @@ flowchart BT
   dotnet --> mise
   ruby --> mise
   elixir --> mise
+  herdr --> mise
+  herdr --> git
   claude --> rtk
   ssh
   vscode
@@ -41,6 +43,7 @@ Dashed boxes are protected apps.
 | `dotnet` | .NET SDK 10 | mise | mise |
 | `ruby` | Ruby (latest) | mise | mise |
 | `elixir` | Erlang and Elixir (latest) | mise | mise |
+| `herdr` | herdr (latest), the plugins listed in `HERDR_PLUGINS` (now [gitview](https://github.com/ChmaraX/herdr-gitview)), installed by `configure`, and `~/.config/herdr/config.toml` with their keys. Not in the default profile | mise | mise |
 | `rtk` | rtk, plus `~/.config/rtk/config.toml` | pinned release in `~/.local/bin` | Homebrew |
 | `claude` | Claude Code, plus `~/.claude/settings.json` and the status line script. Its settings call the rtk hook | native build, checked against Anthropic's manifest | same |
 | `vscode` | VS Code, a copied `settings.json`, and the vim and Claude Code extensions | snap | cask |

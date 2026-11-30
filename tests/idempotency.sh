@@ -34,7 +34,7 @@ rm -rf "$repo/tmp" "$repo/.env"
 printf 'DOTS_NAME="Test User"\nDOTS_EMAIL="test@example.com"\n' >"$repo/.env"
 chown -R tester: "$repo"
 
-apps="core ssh git zsh fonts mise nodejs bun dotnet ruby elixir rtk claude chrome"
+apps="core ssh git zsh fonts mise nodejs bun dotnet ruby elixir herdr rtk claude chrome"
 failures=0
 out=/tmp/dots-test
 mkdir -p "$out"
