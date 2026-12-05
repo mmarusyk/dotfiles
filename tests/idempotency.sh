@@ -3,7 +3,10 @@
 # passwordless sudo and a test .env:
 #   1. install --yes twice; the second run must show 0 changed and 0 failed
 #   2. status must exit 0
-#   3. delete --yes twice; the second run must show 0 changed and 0 failed
+#   3. rust works: rustc, cargo, pkg-config, a crate that links OpenSSL, and
+#      rustc on the PATH of a zsh login shell; deleting rust alone keeps mise
+#      and the shared build tools
+#   4. delete --yes twice; the second run must show 0 changed and 0 failed
 # It covers every app except the snap ones (vscode, ghostty, obsidian):
 # snapd needs systemd, which containers don't run.
 # Usage: tests/idempotency.sh   (needs docker or podman; set CONTAINER_ENGINE to choose)
@@ -34,7 +37,7 @@ rm -rf "$repo/tmp" "$repo/.env"
 printf 'DOTS_NAME="Test User"\nDOTS_EMAIL="test@example.com"\n' >"$repo/.env"
 chown -R tester: "$repo"
 
-apps="core ssh git zsh fonts mise nodejs bun dotnet ruby elixir herdr rtk claude chrome"
+apps="core ssh git zsh fonts mise nodejs bun dotnet ruby elixir rust herdr rtk claude chrome"
 failures=0
 out=/tmp/dots-test
 mkdir -p "$out"
@@ -62,10 +65,34 @@ check() { # DESCRIPTION COMMAND...
 
 clean_summary() { grep '^Summary:' "$out/$1" | grep ' 0 changed · 0 failed' >/dev/null; }
 
+# as_tester SCRIPT: runs SCRIPT in a login shell as tester.
+as_tester() { su - tester -s /bin/bash -c "$1"; }
+
+rust_toolchain() { as_tester 'mise x -- rustc --version && mise x -- cargo --version'; }
+rust_status_version() { grep -E '^rust +yes +[0-9]+\.[0-9]+\.[0-9]+' "$out/status" >/dev/null; }
+rust_build_deps() { as_tester 'pkg-config --modversion openssl && cc --version >/dev/null'; }
+rust_openssl_crate() {
+  as_tester 'set -e; rm -rf /tmp/ossl; cd /tmp && mise x -- cargo new --quiet ossl && cd ossl
+    mise x -- cargo add --quiet openssl && mise x -- cargo build --quiet'
+}
+rust_zsh_path() { as_tester "zsh -lic 'command -v rustc && command -v cargo'"; }
+rust_gone() { [ -z "$(as_tester 'mise ls --global --installed rust 2>/dev/null')" ]; }
+mise_and_build_tools_kept() {
+  as_tester 'mise --version >/dev/null' && dpkg -s build-essential libssl-dev pkg-config >/dev/null
+}
+
 check "first install succeeds" dots install1 install --yes $apps
 check "second install succeeds" dots install2 install --yes $apps
 check "second install shows 0 changed and 0 failed" clean_summary install2
 check "status reports everything installed and linked" dots status status $apps
+check "status shows the rust version as a number" rust_status_version
+check "rustc and cargo run through mise" rust_toolchain
+check "pkg-config finds OpenSSL and cc exists" rust_build_deps
+check "a crate that links OpenSSL builds" rust_openssl_crate
+check "a zsh login shell finds rustc and cargo" rust_zsh_path
+check "deleting rust alone succeeds" dots deleterust delete --yes rust
+check "deleting rust removes it from the global mise config" rust_gone
+check "deleting rust keeps mise and the shared build tools" mise_and_build_tools_kept
 check "first delete succeeds" dots delete1 delete --yes $apps
 check "second delete succeeds" dots delete2 delete --yes $apps
 check "second delete shows 0 changed and 0 failed" clean_summary delete2

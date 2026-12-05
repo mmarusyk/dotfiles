@@ -16,6 +16,7 @@ flowchart BT
   dotnet --> mise
   ruby --> mise
   elixir --> mise
+  rust --> mise
   herdr --> mise
   herdr --> git
   claude --> rtk
@@ -43,6 +44,7 @@ Dashed boxes are protected apps.
 | `dotnet` | .NET SDK 10 | mise | mise |
 | `ruby` | Ruby (latest) | mise | mise |
 | `elixir` | Erlang and Elixir (latest) | mise | mise |
+| `rust` | Rust on the stable channel (mise sets up rustup in `~/.rustup` and `~/.cargo`), plus pkg-config, and openssl@3 on macOS, for crates that link C libraries; on Ubuntu the linker and OpenSSL headers come from `core`, on macOS the linker from the Xcode command-line tools and the headers from openssl@3. `update` runs `rustup update stable` when rustup reports a newer release; `delete` removes rust from the global mise config and leaves the toolchain in `~/.rustup`, `~/.cargo`, pkg-config and openssl@3 | mise, apt (pkg-config) | mise, Homebrew (pkg-config, openssl@3) |
 | `herdr` | herdr (latest), the plugins listed in `HERDR_PLUGINS` (now [gitview](https://github.com/ChmaraX/herdr-gitview)), installed by `configure`, and `~/.config/herdr/config.toml` with their keys. Not in the default profile | mise | mise |
 | `rtk` | rtk, plus `~/.config/rtk/config.toml` | pinned release in `~/.local/bin` | Homebrew |
 | `claude` | Claude Code, plus `~/.claude/settings.json` and the status line script. Its settings call the rtk hook | native build, checked against Anthropic's manifest | same |

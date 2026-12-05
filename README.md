@@ -27,7 +27,7 @@ dots doctor                  # check this machine and the repo
 dots self-update             # pull the latest version of this repo
 ```
 
-The default profile installs `core ssh git zsh fonts mise nodejs bun dotnet ruby elixir rtk claude vscode ghostty chrome obsidian`; see [Apps and configs](docs/apps.md).
+The default profile installs `core ssh git zsh fonts mise nodejs bun dotnet ruby elixir rust rtk claude vscode ghostty chrome obsidian`; see [Apps and configs](docs/apps.md).
 
 ## Docs
 

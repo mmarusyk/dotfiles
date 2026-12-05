@@ -2,7 +2,7 @@
 # shellcheck disable=SC2034  # read by bin/dots
 PROFILE=(
   core ssh git zsh fonts
-  mise nodejs bun dotnet ruby elixir
+  mise nodejs bun dotnet ruby elixir rust
   rtk claude
   vscode ghostty chrome obsidian
 )
