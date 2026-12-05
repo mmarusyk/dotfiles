@@ -56,3 +56,32 @@ order() { # TARGETS...
   run dots_sh 'DOTS_COMMAND=delete; DOTS_TARGETS=(a b c); dots_sort && dots_run_order | tr "\n" " "'
   [ "$output" = "a b c " ]
 }
+
+needed_by() { # TARGETS... ; prints "app=needers" for each of a b c d e
+  dots_sh 'DOTS_TARGETS=('"$*"'); dots_expand_deps 2>/dev/null; for x in a b c d e; do printf "%s=%s\n" "$x" "$(dots_needed_by $x)"; done'
+}
+
+@test "an added dependency records the app that needed it" {
+  run needed_by a
+  [ "$status" -eq 0 ]
+  [ "$output" = $'a=\nb=a\nc=b\nd=\ne=' ]
+}
+
+@test "a transitive dependency records its direct parent" {
+  run needed_by a
+  [ "$status" -eq 0 ]
+  [[ $output == *$'\nc=b\n'* ]]
+}
+
+@test "a dependency added by two apps records both, in order" {
+  app e 'DEPENDS=(c)'
+  run needed_by e b
+  [ "$status" -eq 0 ]
+  [[ $output == *$'\nc=e, b\n'* ]]
+}
+
+@test "an app named by the owner records no needer, even when another app needs it" {
+  run needed_by a b
+  [ "$status" -eq 0 ]
+  [ "$output" = $'a=\nb=\nc=b\nd=\ne=' ]
+}

@@ -24,7 +24,8 @@ dots_all_apps() {
   done | LC_ALL=C sort -u
 }
 
-# dots_meta_load APP: reads deps, protected, supported and contract.
+# dots_meta_load APP: reads deps, protected, configure_as_dep, supported and
+# contract.
 dots_meta_load() {
   local app=$1 san out line loaded
   san=$(_dots_san "$app")
@@ -56,9 +57,32 @@ _dots_in_list() { # NEEDLE ITEMS...
   return 1
 }
 
-# dots_expand_deps: adds missing dependencies to DOTS_TARGETS, with a warning.
+# _dots_note_needer DEP APP: records that APP needs DEP, once.
+_dots_note_needer() {
+  local v cur
+  v="DOTS_NEEDED_BY_$(_dots_san "$1")"
+  cur=${!v-}
+  # shellcheck disable=SC2086  # app names never contain spaces or globs
+  if _dots_in_list "$2" $cur; then return 0; fi
+  printf -v "$v" '%s' "${cur:+$cur }$2"
+}
+
+# dots_needed_by APP: the apps that added APP as a dependency, joined by ", ".
+# Empty for an app named by the owner (CLI or profile).
+dots_needed_by() {
+  local v n out=''
+  v="DOTS_NEEDED_BY_$(_dots_san "$1")"
+  # shellcheck disable=SC2086  # app names never contain spaces or globs
+  for n in ${!v-}; do
+    out+="${out:+, }$n"
+  done
+  printf '%s' "$out"
+}
+
+# dots_expand_deps: adds missing dependencies to DOTS_TARGETS, with a warning,
+# and records which apps needed each added dependency (dots_needed_by).
 dots_expand_deps() {
-  local i=0 app dep
+  local i=0 app dep v
   while [ "$i" -lt "${#DOTS_TARGETS[@]}" ]; do
     app=${DOTS_TARGETS[$i]}
     dots_meta_load "$app" || return 1
@@ -70,6 +94,11 @@ dots_expand_deps() {
       if ! _dots_in_list "$dep" "${DOTS_TARGETS[@]}"; then
         log_warn "adding $dep (needed by $app)"
         DOTS_TARGETS+=("$dep")
+        _dots_note_needer "$dep" "$app"
+      else
+        # Already there: a record exists only when an earlier needer added it.
+        v="DOTS_NEEDED_BY_$(_dots_san "$dep")"
+        if [ -n "${!v-}" ]; then _dots_note_needer "$dep" "$app"; fi
       fi
     done
     i=$((i + 1))

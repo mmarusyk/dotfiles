@@ -48,3 +48,9 @@ check_contract() {
   [ "$status" -eq 0 ]
   [ -z "$output" ]
 }
+
+@test "the git app opts out of being configured as a dependency" {
+  run runner git _info
+  [ "$status" -eq 0 ]
+  [[ $output == *"configure_as_dep=false"* ]]
+}

@@ -13,7 +13,7 @@ bash install.sh
 
 `install.sh` installs git if it's missing, clones this repo to `~/.dotfiles` (set `DOTS_DIR` to change that), and runs `dots install`. Afterwards `dots` is on your `PATH` at `~/.local/bin/dots`. To preview first, clone the repo and run `bin/dots install --dry-run`.
 
-Set `DOTS_NAME` and `DOTS_EMAIL` in `.env` (copy `.env.example`), or dots asks for them.
+Set `DOTS_NAME` and `DOTS_EMAIL` in `.env` (copy `.env.example`), or dots takes them from your global git config, or asks for them.
 
 ## Usage
 

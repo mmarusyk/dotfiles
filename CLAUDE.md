@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-A bash dotfiles engine for `ubuntu` and `macos` (anything else exits 3). It must stay **bash 3.2-compatible** so it runs on stock macOS. Entry point: `bin/dots <command> [flags] [app...]`, commands `install update delete configure status doctor self-update`. User-facing docs live in `docs/` (README links to them; keep them in sync with code changes); the design note is "Dotfiles Design" in the Obsidian vault.
+A bash dotfiles engine for `ubuntu` and `macos` (anything else exits 3). It must stay **bash 3.2-compatible** so it runs on stock macOS. Entry point: `bin/dots <command> [flags] [app...]`, commands `install update delete configure status doctor self-update`. User-facing docs live in `docs/` (README links to them; keep them in sync with code changes).
 
 - `apps/` — one app per `apps/NAME.sh` (data plus optional `app_*` functions) and/or `apps/NAME/[OS/]CMD.sh` command files
 - `configs/NAME/` — config files laid out as under `~`; `configs/NAME/{ubuntu,macos}/` override file by file
@@ -37,7 +37,7 @@ Each app command is resolved, first match wins: `apps/A/O/C.sh` → `apps/A/C.sh
 
 ## Adding an app
 
-Data-only app: create `apps/NAME.sh` with `APT=`, `SNAP=` (+ `SNAP_CLASSIC=true`), `BREW=`, `CASK=` and/or `MISE=` (with `DEPENDS=(mise)`), plus `DEPENDS=(...)` if needed. The runner unsets these names before loading an app, so the environment (snapd exports `SNAP`) can't leak in. Override a command with `app_CMD()` or `apps/NAME/[OS/]CMD.sh`. An app with no package data must define `status`. Config files go under `configs/NAME/`.
+Data-only app: create `apps/NAME.sh` with `APT=`, `SNAP=` (+ `SNAP_CLASSIC=true`), `BREW=`, `CASK=` and/or `MISE=` (with `DEPENDS=(mise)`), plus `DEPENDS=(...)` if needed, and `CONFIGURE_AS_DEPENDENCY=false` to leave the app's config alone when it is only added as a dependency. The runner unsets these names before loading an app, so the environment (snapd exports `SNAP`) can't leak in. Override a command with `app_CMD()` or `apps/NAME/[OS/]CMD.sh`. An app with no package data must define `status`. Config files go under `configs/NAME/`.
 
 ## Tests and linting
 

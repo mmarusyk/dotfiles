@@ -27,7 +27,7 @@ dots <command> [flags] [app...]
 | `-c, --continue-on-error` | keep going after a failed app, skipping apps that depend on it |
 | `-h, --help` | show help |
 
-App names on the command line replace the profile: `dots install git zsh`. For `install`, `update` and `configure`, missing dependencies are added with a warning. `delete` refuses to remove an app that another installed app still needs.
+App names on the command line replace the profile: `dots install git zsh`. For `install`, `update` and `configure`, missing dependencies are added with a warning, and an added dependency such as `git` keeps your existing config (it is installed but not configured unless you name it). The final check still requires such a dependency to be installed, but does not check its configs. `delete` refuses to remove an app that another installed app still needs.
 
 ## Exit codes
 
@@ -57,7 +57,7 @@ Results are `ok`, `changed`, `failed`, `skipped` or `unsupported` (no package or
 
 ## Your details: `.env`
 
-Copy `.env.example` to `.env` (git-ignored) and fill in `DOTS_NAME` and `DOTS_EMAIL`. If you skip this, dots asks for them and saves the answers to `.env` with mode `600`. An environment variable with the same name wins over `.env`.
+Copy `.env.example` to `.env` (git-ignored) and fill in `DOTS_NAME` and `DOTS_EMAIL`. If you skip this, dots asks for them and saves the answers to `.env` with mode `600`. An environment variable with the same name wins over `.env`. When configuring `git`, a name or email still missing is taken from your global git config (`git config --global user.name` and `user.email`) before dots asks; that value is used for the render only and is not saved to `.env`.
 
 `.env` is read as plain `KEY=VALUE` text and never run: no `export`, no `$VAR`, no `$(…)`. Values of keys ending in `_TOKEN`, `_KEY`, `_SECRET` or `_PASSWORD` show as `***` in all output and logs.
 

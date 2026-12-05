@@ -34,7 +34,7 @@ Dashed boxes are protected apps.
 |---|---|---|---|
 | `core` | base tools: build-essential, curl, wget, unzip, gnupg, and the OpenSSL and ncurses headers for tools mise compiles. Protected | apt | Homebrew (curl, wget) |
 | `ssh` | an ed25519 key, created once. Protected; delete moves the keys to the backups folder | apt (openssh-client) | built in |
-| `git` | git, plus `~/.gitconfig` rendered with your name and email | apt | Homebrew |
+| `git` | git, plus `~/.gitconfig` rendered with your name and email (from the environment, `.env`, your global git config, or a prompt; not touched when git is only added because another app needs it) | apt | Homebrew |
 | `zsh` | zsh, oh-my-zsh (pinned), `~/.zshrc`, and zsh as your login shell | apt | Homebrew |
 | `fonts` | Iosevka Nerd Font | pinned release in `~/.local/share/fonts` | cask |
 | `mise` | the mise version manager | mise's apt repo | Homebrew |
@@ -72,6 +72,7 @@ BREW="ripgrep"     # macOS formulae
 | `APT_KEY`, `APT_REPO` | a third-party apt repo; `%KEY%` and `%ARCH%` in `APT_REPO` are filled in |
 | `BREW_TAP` | a Homebrew tap |
 | `PROTECTED=true` | delete only when named, and confirmed |
+| `CONFIGURE_AS_DEPENDENCY=false` | when only added as a dependency, skip configure and leave the config as it is (the report says why); named or in the profile, it is configured as usual |
 | `COPY=(path ...)` | config files to copy instead of symlink |
 
 App data is read only from the app file; variables with the same names in your environment are ignored. An app with no package data on an OS and no install script is reported as `unsupported` there and skipped. An app with no package data at all must define `status`; `doctor` and the tests check this.

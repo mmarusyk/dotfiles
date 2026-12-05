@@ -4,7 +4,8 @@
 # A fresh process keeps apps isolated and keeps `set -e` working (bash ignores
 # it inside functions called from `if`). COMMAND is bootstrap, install,
 # update, delete, configure or status, or one of the engine's own queries:
-#   _info          metadata: deps, protected, supported, contract
+#   _info          metadata: deps, protected, configure_as_dep, supported,
+#                  contract
 #   _configstatus  linked, drift, missing, stale or none
 # The engine exports DOTS_ROOT, DOTS_OS and the other DOTS_* variables.
 
@@ -29,7 +30,7 @@ dots_env_load
 dots_app_info() {
   local supported=no contract=no deps=''
   if [ -n "${DEPENDS[*]+set}" ]; then deps="${DEPENDS[*]}"; fi
-  printf 'deps=%s\nprotected=%s\n' "$deps" "${PROTECTED:-false}"
+  printf 'deps=%s\nprotected=%s\nconfigure_as_dep=%s\n' "$deps" "${PROTECTED:-false}" "${CONFIGURE_AS_DEPENDENCY:-true}"
   if dots_has_pkg_data; then
     supported=yes
   else
@@ -47,7 +48,7 @@ dots_app_info() {
 
 # App data comes only from the app file, never from the environment (snapd,
 # for one, exports SNAP to everything started from a snap).
-unset DEPENDS PROTECTED APT SNAP SNAP_CLASSIC BREW CASK MISE APT_KEY APT_REPO BREW_TAP COPY
+unset DEPENDS PROTECTED CONFIGURE_AS_DEPENDENCY APT SNAP SNAP_CLASSIC BREW CASK MISE APT_KEY APT_REPO BREW_TAP COPY
 if [ -f "$DOTS_ROOT/apps/$DOTS_APP.sh" ]; then
   # shellcheck source=/dev/null
   . "$DOTS_ROOT/apps/$DOTS_APP.sh"

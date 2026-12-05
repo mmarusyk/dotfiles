@@ -195,7 +195,25 @@ _dots_update_one() {
   fi
 }
 
+# _dots_configure_skipped APP: prints the apps that need APP and succeeds when
+# APP was added only as a dependency and opts out of being configured.
+_dots_configure_skipped() {
+  local needers
+  if [ "$(dots_meta "$1" configure_as_dep)" != false ]; then return 1; fi
+  needers=$(dots_needed_by "$1")
+  if [ -z "$needers" ]; then return 1; fi
+  printf '%s' "$needers"
+}
+
 _dots_configure_one() {
+  local needers
+  # An app added only as a dependency stays as it is when it opts out. The
+  # app is not marked skipped: it still takes part in verify, which checks
+  # that it is installed but not its configs.
+  if needers=$(_dots_configure_skipped "$1"); then
+    dots_detail_add "$1" "configure skipped: needed by $needers"
+    return 0
+  fi
   log_info "configuring $1"
   _dots_spawn_or_fail "$1" configure
 }
@@ -282,6 +300,9 @@ dots_phase_verify() {
         fi
         ;;
     esac
+    # Configure left a skipped dependency's configs alone, so they are not ours
+    # to check.
+    if [ "$mode" != delete ] && _dots_configure_skipped "$app" >/dev/null; then continue; fi
     cfg=$(dots_spawn "$app" _configstatus) || cfg=unknown
     cfg=${cfg##*$'\n'}
     case $mode in

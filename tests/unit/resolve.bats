@@ -77,17 +77,37 @@ setup() {
   [[ $output == *"contract=no"* ]]
 }
 
-@test "_info reports deps, protected, supported and contract" {
+@test "_info reports deps, protected, configure_as_dep, supported and contract" {
   app full 'DEPENDS=(a b); PROTECTED=true; APT=x'
   run runner full _info
-  [ "$output" = $'deps=a b\nprotected=true\nsupported=yes\ncontract=yes' ]
+  [ "$output" = $'deps=a b\nprotected=true\nconfigure_as_dep=true\nsupported=yes\ncontract=yes' ]
 
   app bare ''
   run runner bare _info
-  [ "$output" = $'deps=\nprotected=false\nsupported=no\ncontract=no' ]
+  [ "$output" = $'deps=\nprotected=false\nconfigure_as_dep=true\nsupported=no\ncontract=no' ]
 
   app macos_only 'BREW=x'
   run runner macos_only _info
   [[ $output == *"supported=no"* ]]
   [[ $output == *"contract=yes"* ]]
+}
+
+@test "_info reports an app that opts out of configure as a dependency" {
+  app quiet 'CONFIGURE_AS_DEPENDENCY=false; APT=x'
+  run runner quiet _info
+  [[ $output == *"configure_as_dep=false"* ]]
+}
+
+@test "the configure-as-dependency choice never comes from the environment" {
+  app plain 'APT=x'
+  CONFIGURE_AS_DEPENDENCY=false run runner plain _info
+  [[ $output == *"configure_as_dep=true"* ]]
+}
+
+@test "the configure-as-dependency choice does not leak from one app to the next" {
+  app quiet 'CONFIGURE_AS_DEPENDENCY=false; APT=x'
+  app plain 'APT=y'
+  run runner quiet _info
+  run runner plain _info
+  [[ $output == *"configure_as_dep=true"* ]]
 }
