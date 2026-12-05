@@ -6,18 +6,21 @@ status_indicators = "symbols"
 [ui.toast]
 delivery = "herdr"
 
+[ui.sidebar.agents]
+rows = [["state_icon", "machine", "workspace", "tab"], ["agent", "$mellifai"]]
+
 [keys]
-remove_worktree = "prefix+shift+k"
+remove_worktree = "prefix+shift+k"   # delete worktree checkout (k = kill); asks first
 
 [[keys.command]]
 key = "cmd+shift+g"
 type = "plugin_action"
-command = "chmarax.gitview.toggle"
+command = "chmarax.gitview.toggle"   # sidebar in the current tab
 description = "git view sidebar"
 
 [[keys.command]]
 key = "cmd+g"
 type = "plugin_action"
-command = "chmarax.gitview.toggle-tab"
+command = "chmarax.gitview.toggle-tab"   # dedicated gitview tab
 description = "git view tab"
 
