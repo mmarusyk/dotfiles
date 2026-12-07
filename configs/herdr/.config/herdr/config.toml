@@ -2,12 +2,16 @@ onboarding = false
 
 [ui]
 status_indicators = "symbols"
+agent_panel_sort = "priority"
 
 [ui.toast]
 delivery = "herdr"
 
 [ui.sidebar.agents]
-rows = [["state_icon", "machine", "workspace", "tab"], ["agent", "$mellifai"]]
+rows = [["state_icon", "machine", "workspace", "tab"], ["$mellifai"]]
+
+[ui.sidebar.spaces]
+rows = [["state_icon", "workspace", "branch"], ["$pools", "$needs"]]
 
 [keys]
 remove_worktree = "prefix+shift+k"   # delete worktree checkout (k = kill); asks first
