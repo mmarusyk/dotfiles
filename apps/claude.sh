@@ -3,9 +3,10 @@
 # script. The binary is checked against the SHA256 that Anthropic publishes in
 # each release's manifest, then `claude install` sets up ~/.local/bin/claude.
 # Claude Code updates itself; `dots update` runs `claude update`.
-# The settings call the rtk hook, so rtk comes first.
+# The settings call the rtk hook, so rtk comes first; the status line needs
+# jq, which core installs.
 # shellcheck disable=SC2034  # app data, read by the engine
-DEPENDS=(rtk)
+DEPENDS=(core rtk)
 
 CLAUDE_RELEASES="https://downloads.claude.ai/claude-code-releases"
 CLAUDE_BIN="$HOME/.local/bin/claude"

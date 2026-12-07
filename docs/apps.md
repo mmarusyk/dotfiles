@@ -19,6 +19,7 @@ flowchart BT
   rust --> mise
   herdr --> mise
   herdr --> git
+  claude --> core
   claude --> rtk
   ssh
   vscode
@@ -33,7 +34,7 @@ Dashed boxes are protected apps.
 
 | App | What it sets up | Ubuntu | macOS |
 |---|---|---|---|
-| `core` | base tools: build-essential, curl, wget, unzip, gnupg, and the OpenSSL and ncurses headers for tools mise compiles. Protected | apt | Homebrew (curl, wget) |
+| `core` | base tools: build-essential, curl, wget, unzip, gnupg, jq, and the OpenSSL and ncurses headers for tools mise compiles. Protected | apt | Homebrew (curl, wget, jq) |
 | `ssh` | an ed25519 key, created once. Protected; delete moves the keys to the backups folder | apt (openssh-client) | built in |
 | `git` | git, plus `~/.gitconfig` rendered with your name and email (from the environment, `.env`, your global git config, or a prompt; not touched when git is only added because another app needs it) | apt | Homebrew |
 | `zsh` | zsh, oh-my-zsh (pinned), `~/.zshrc`, and zsh as your login shell | apt | Homebrew |
@@ -47,7 +48,7 @@ Dashed boxes are protected apps.
 | `rust` | Rust on the stable channel (mise sets up rustup in `~/.rustup` and `~/.cargo`), plus pkg-config, and openssl@3 on macOS, for crates that link C libraries; on Ubuntu the linker and OpenSSL headers come from `core`, on macOS the linker from the Xcode command-line tools and the headers from openssl@3. `update` runs `rustup update stable` when rustup reports a newer release; `delete` removes rust from the global mise config and leaves the toolchain in `~/.rustup`, `~/.cargo`, pkg-config and openssl@3 | mise, apt (pkg-config) | mise, Homebrew (pkg-config, openssl@3) |
 | `herdr` | herdr (latest), the plugins listed in `HERDR_PLUGINS` (now [gitview](https://github.com/ChmaraX/herdr-gitview)), installed by `configure`, and `~/.config/herdr/config.toml` with their keys. Not in the default profile | mise | mise |
 | `rtk` | rtk, plus `~/.config/rtk/config.toml` | pinned release in `~/.local/bin` | Homebrew |
-| `claude` | Claude Code, plus `~/.claude/settings.json` and the status line script. Its settings call the rtk hook | native build, checked against Anthropic's manifest | same |
+| `claude` | Claude Code, plus `~/.claude/settings.json` and the status line script. Its settings call the rtk hook. Pick the status line segments (model, effort, thinking, fast mode, output style, agent, context bar and window size, session and today's cost, elapsed time, user@host, folder, branch) and their colors in `~/.claude/statusline.conf` | native build, checked against Anthropic's manifest | same |
 | `vscode` | VS Code, a copied `settings.json`, and the vim and Claude Code extensions | snap | cask |
 | `ghostty` | Ghostty, plus `~/.config/ghostty/config.ghostty`; on Ubuntu also the default terminal (`~/.config/xdg-terminals.list`, used by Ctrl+Alt+T and "Open in Terminal") | snap | cask |
 | `chrome` | Google Chrome (x86_64 only on Ubuntu) | Google's `.deb`, checked against Google's apt index; then Google's own apt source | cask |

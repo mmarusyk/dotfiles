@@ -1,195 +1,184 @@
 #!/usr/bin/env bash
-# Claude Code status line script
+# Claude Code status line. Claude Code pipes the session JSON to stdin and
+# shows what this prints, one row per line.
+#
+# Layout and colors come from ~/.claude/statusline.conf (sourced, optional).
+# Each name in STATUSLINE_LINES is a segment: seg_NAME sets SEG to its text,
+# or leaves it empty to hide itself, and may set SEG_COLOR. The config file
+# can define its own seg_NAME functions or override the ones below.
+#
+# Today's spend adds up cost.total_cost_usd across sessions, one small record
+# per session under $XDG_STATE_HOME/claude-statusline.
 
+# shellcheck disable=SC2034  # COLOR_* are read through ${!color_var}
+export LC_ALL=C
+
+# ── Defaults (statusline.conf overrides) ─────────────────────────────────────
+STATUSLINE_LINES=("model effort thinking fast style agent context ctx_size cost today elapsed user_host folder branch")
+STATUSLINE_SEP='  '
+STATUSLINE_BAR_WIDTH=10
+# ANSI SGR codes per segment ("" = no color), read as COLOR_$name.
+COLOR_model=36 COLOR_effort=36 COLOR_thinking=35 COLOR_fast=33 COLOR_style=34
+COLOR_agent=35 COLOR_context=33 COLOR_ctx_size=2 COLOR_cost=32 COLOR_today=32
+COLOR_elapsed=2 COLOR_user_host=35 COLOR_folder=34 COLOR_branch=37
+# Context bar color by usage (the context segment overrides COLOR_context).
+COLOR_context_ok=32 COLOR_context_warn=33 COLOR_context_high=31
+CONTEXT_WARN=50 CONTEXT_HIGH=80
+
+# ── Session data ─────────────────────────────────────────────────────────────
+model='' effort='' thinking=false fast=false style='' agent='' ctx_pct=''
+ctx_size='' cost='' duration_ms='' session_id='' cwd=''
 input=$(cat)
+eval "$(printf '%s' "$input" | jq -r '
+  @sh "model=\(.model.display_name // .model.id // "")",
+  @sh "effort=\(.effort.level // "")",
+  @sh "thinking=\(.thinking.enabled // false)",
+  @sh "fast=\(.fast_mode // false)",
+  @sh "style=\(.output_style.name // "")",
+  @sh "agent=\(.agent.name // "")",
+  @sh "ctx_pct=\(.context_window.used_percentage // "")",
+  @sh "ctx_size=\(.context_window.context_window_size // "")",
+  @sh "cost=\(.cost.total_cost_usd // "")",
+  @sh "duration_ms=\(.cost.total_duration_ms // "")",
+  @sh "session_id=\(.session_id // "")",
+  @sh "cwd=\(.workspace.current_dir // .cwd // "")"
+' 2>/dev/null)"
+[ -n "$cwd" ] || cwd=$PWD
 
-# ── Model ────────────────────────────────────────────────────────────────────
-model=$(echo "$input" | jq -r '.model.display_name // .model.id // "unknown"')
+# ── Segments ─────────────────────────────────────────────────────────────────
+seg_model() { SEG=${model:-unknown}; }
 
-# ── Effort ───────────────────────────────────────────────────────────────────
-effort=$(echo "$input" | jq -r '.effort.level // empty')
+seg_effort() { if [ -n "$effort" ]; then SEG="effort:$effort"; fi; }
 
-# ── Context usage % ──────────────────────────────────────────────────────────
-used_pct=$(echo "$input" | jq -r '.context_window.used_percentage // empty')
-if [ -n "$used_pct" ]; then
-  ctx_bar=$(python3 -c "
-pct = float('$used_pct')
-total = 10
-filled = round(pct / 100 * total)
-bar = '█' * filled + '░' * (total - filled)
-print(f'{bar} {pct:.0f}%')
-" 2>/dev/null)
-  [ -z "$ctx_bar" ] && ctx_bar="---------- --"
-else
-  ctx_bar="---------- --"
-fi
+seg_thinking() { if [ "$thinking" = true ]; then SEG=thinking; fi; }
 
-# ── USD spend ─────────────────────────────────────────────────────────────────
-# Pricing per million tokens (USD), approximate for Sonnet-class models
-# Input: $3/M  Cache-write: $3.75/M  Cache-read: $0.30/M  Output: $15/M
+seg_fast() { if [ "$fast" = true ]; then SEG=fast; fi; }
 
-transcript=$(echo "$input" | jq -r '.transcript_path // empty')
+seg_style() {
+  if [ -n "$style" ] && [ "$style" != default ]; then SEG="style:$style"; fi
+}
 
-# Current-call token usage (fallback when transcript has no costUSD entries)
-cur_input=$(echo "$input" | jq -r '.context_window.current_usage.input_tokens // 0')
-cur_output=$(echo "$input" | jq -r '.context_window.current_usage.output_tokens // 0')
-cur_cache_write=$(echo "$input" | jq -r '.context_window.current_usage.cache_creation_input_tokens // 0')
-cur_cache_read=$(echo "$input" | jq -r '.context_window.current_usage.cache_read_input_tokens // 0')
+seg_agent() { if [ -n "$agent" ]; then SEG="agent:$agent"; fi; }
 
-# Compute USD for current conversation by summing all API calls in transcript
-conv_usd="?.??"
-if [ -n "$transcript" ] && [ -f "$transcript" ]; then
-  total_usd=$(python3 -c "
-import json
-
-path = '$transcript'
-total = 0.0
-try:
-    with open(path) as f:
-        for line in f:
-            line = line.strip().rstrip(',')
-            if not line or line in ('[', ']'):
-                continue
-            try:
-                obj = json.loads(line)
-            except Exception:
-                continue
-            if 'costUSD' in obj:
-                total += float(obj['costUSD'])
-                continue
-            usage = None
-            if 'message' in obj and isinstance(obj['message'], dict):
-                usage = obj['message'].get('usage', {})
-            elif 'usage' in obj:
-                usage = obj['usage']
-            if usage:
-                inp = usage.get('input_tokens', 0) or 0
-                out = usage.get('output_tokens', 0) or 0
-                cw  = usage.get('cache_creation_input_tokens', 0) or 0
-                cr  = usage.get('cache_read_input_tokens', 0) or 0
-                total += (inp * 3 + cw * 3.75 + cr * 0.30 + out * 15) / 1_000_000
-except Exception:
-    pass
-print(f'{total:.4f}')
-" 2>/dev/null)
-  if [ -n "$total_usd" ] && [ "$total_usd" != "0.0000" ]; then
-    conv_usd=$(python3 -c "print(f'{float(\"$total_usd\"):.2f}')" 2>/dev/null)
-  elif [ "$total_usd" = "0.0000" ]; then
-    # Fall back to current-call estimate
-    conv_usd=$(python3 -c "
-inp=$cur_input; out=$cur_output; cw=$cur_cache_write; cr=$cur_cache_read
-total=(inp*3 + cw*3.75 + cr*0.30 + out*15)/1_000_000
-print(f'{total:.2f}')
-" 2>/dev/null)
+# Bar plus percentage, colored by how full the window is.
+seg_context() {
+  local pct filled i bar=''
+  if [ -z "$ctx_pct" ]; then
+    SEG="$(_sl_repeat '░' "$STATUSLINE_BAR_WIDTH") --%"
+    return 0
   fi
-fi
+  printf -v pct '%.0f' "$ctx_pct"
+  filled=$(((pct * STATUSLINE_BAR_WIDTH + 50) / 100))
+  [ "$filled" -le "$STATUSLINE_BAR_WIDTH" ] || filled=$STATUSLINE_BAR_WIDTH
+  i=0
+  while [ "$i" -lt "$STATUSLINE_BAR_WIDTH" ]; do
+    if [ "$i" -lt "$filled" ]; then bar="$bar█"; else bar="$bar░"; fi
+    i=$((i + 1))
+  done
+  SEG="$bar $pct%"
+  if [ "$pct" -ge "$CONTEXT_HIGH" ]; then
+    SEG_COLOR=$COLOR_context_high
+  elif [ "$pct" -ge "$CONTEXT_WARN" ]; then
+    SEG_COLOR=$COLOR_context_warn
+  else
+    SEG_COLOR=$COLOR_context_ok
+  fi
+}
 
-# Daily USD spend: sum over all transcript files modified today
-claude_projects_dir="$HOME/.claude/projects"
-day_usd="?.??"
-if [ -d "$claude_projects_dir" ]; then
-  raw_day=$(python3 -c "
-import os, json, glob
-from datetime import datetime, date
+# Window size: 200k, 1M.
+seg_ctx_size() {
+  local n=${ctx_size%.*}
+  case $n in '' | *[!0-9]*) return 0 ;; esac
+  if [ "$n" -ge 1000000 ] && [ $((n % 1000000)) -eq 0 ]; then
+    SEG="$((n / 1000000))M ctx"
+  else
+    SEG="$((n / 1000))k ctx"
+  fi
+}
 
-today = date.today()
-projects_dir = os.path.expanduser('$claude_projects_dir')
-total = 0.0
-for fpath in glob.glob(os.path.join(projects_dir, '**', '*.jsonl'), recursive=True):
-    try:
-        mtime = os.path.getmtime(fpath)
-        if datetime.fromtimestamp(mtime).date() != today:
-            continue
-        with open(fpath) as f:
-            for line in f:
-                line = line.strip().rstrip(',')
-                if not line or line in ('[', ']'):
-                    continue
-                try:
-                    obj = json.loads(line)
-                except Exception:
-                    continue
-                if 'costUSD' in obj:
-                    total += float(obj['costUSD'])
-                    continue
-                usage = None
-                if 'message' in obj and isinstance(obj['message'], dict):
-                    usage = obj['message'].get('usage', {})
-                elif 'usage' in obj:
-                    usage = obj['usage']
-                if usage:
-                    inp = usage.get('input_tokens', 0) or 0
-                    out = usage.get('output_tokens', 0) or 0
-                    cw  = usage.get('cache_creation_input_tokens', 0) or 0
-                    cr  = usage.get('cache_read_input_tokens', 0) or 0
-                    total += (inp * 3 + cw * 3.75 + cr * 0.30 + out * 15) / 1_000_000
-    except Exception:
-        pass
-print(f'{total:.2f}')
-" 2>/dev/null)
-  [ -n "$raw_day" ] && day_usd="$raw_day"
-fi
+seg_cost() { if [ -n "$cost" ]; then printf -v SEG '$%.2f' "$cost"; fi; }
 
-# ── Elapsed time ─────────────────────────────────────────────────────────────
-elapsed="--:--"
-if [ -n "$transcript" ] && [ -f "$transcript" ]; then
-  start_epoch=$(stat -c %W "$transcript" 2>/dev/null || stat -c %Y "$transcript" 2>/dev/null)
-  if [ -n "$start_epoch" ] && [ "$start_epoch" -gt 0 ] 2>/dev/null; then
-    now_epoch=$(date +%s)
-    diff=$(( now_epoch - start_epoch ))
-    h=$(( diff / 3600 ))
-    m=$(( (diff % 3600) / 60 ))
-    s=$(( diff % 60 ))
-    if [ "$h" -gt 0 ]; then
-      elapsed=$(printf "%d:%02d:%02d" "$h" "$m" "$s")
+seg_today() {
+  local total
+  total=$(_sl_today_cost) || return 0
+  if [ -n "$total" ]; then SEG="\$$total today"; fi
+}
+
+seg_elapsed() {
+  local s=${duration_ms%.*}
+  case $s in '' | *[!0-9]*) return 0 ;; esac
+  s=$((s / 1000))
+  if [ "$s" -ge 3600 ]; then
+    printf -v SEG '%d:%02d:%02d' $((s / 3600)) $((s % 3600 / 60)) $((s % 60))
+  else
+    printf -v SEG '%02d:%02d' $((s / 60)) $((s % 60))
+  fi
+}
+
+seg_user_host() { SEG="${USER:-$(id -un)}@${HOSTNAME%%.*}"; }
+
+seg_folder() { SEG=${cwd##*/}; }
+
+seg_branch() {
+  SEG=$(git -C "$cwd" --no-optional-locks branch --show-current 2>/dev/null) || SEG=''
+}
+
+# ── Helpers ──────────────────────────────────────────────────────────────────
+_sl_repeat() {
+  local out='' i=0
+  while [ "$i" -lt "$2" ]; do
+    out="$out$1"
+    i=$((i + 1))
+  done
+  printf '%s' "$out"
+}
+
+# Records this session's cost and prints today's total over all sessions.
+# Record: "DAY CARRIED BASELINE LAST"; today's share is CARRIED + LAST - BASELINE.
+# A session that runs past midnight starts the new day from its last cost, and
+# a cost that drops (reset) carries what was counted so far.
+_sl_today_cost() {
+  local dir day rec new
+  dir=${XDG_STATE_HOME:-$HOME/.local/state}/claude-statusline
+  day=$(date +%F)
+  mkdir -p "$dir" 2>/dev/null || return 1
+  if [ -n "$session_id" ] && [ -n "$cost" ]; then
+    rec=''
+    if [ -f "$dir/$session_id" ]; then
+      rec=$(cat "$dir/$session_id")
     else
-      elapsed=$(printf "%02d:%02d" "$m" "$s")
+      find "$dir" -type f -mtime +7 -delete 2>/dev/null
     fi
+    new=$(awk -v rec="$rec" -v day="$day" -v cost="$cost" 'BEGIN {
+      n = split(rec, a, " "); d = a[1]; c = a[2] + 0; b = a[3] + 0; l = a[4] + 0
+      if (n < 4) { d = day; c = 0; b = 0; l = 0 }
+      else if (d != day) { d = day; c = 0; b = l }
+      if (cost + 0 < l) { c += l - b; b = 0 }
+      printf "%s %.6f %.6f %.6f\n", d, c, b, cost
+    }')
+    printf '%s\n' "$new" >"$dir/.$session_id.$$" && mv -f "$dir/.$session_id.$$" "$dir/$session_id"
   fi
-fi
+  awk -v day="$day" '$1 == day { t += $2 + $4 - $3 } END { printf "%.2f", t + 0 }' "$dir"/* 2>/dev/null
+}
 
-# ── user@host ─────────────────────────────────────────────────────────────────
-user_host="$(whoami)@$(hostname -s)"
+# ── Config ───────────────────────────────────────────────────────────────────
+conf=${CLAUDE_STATUSLINE_CONF:-$HOME/.claude/statusline.conf}
+# shellcheck source=/dev/null
+if [ -f "$conf" ]; then . "$conf"; fi
 
-# ── Current folder ───────────────────────────────────────────────────────────
-cwd=$(echo "$input" | jq -r '.cwd // .workspace.current_dir // empty')
-[ -z "$cwd" ] && cwd=$(pwd)
-folder=$(basename "$cwd")
-
-# ── Git branch ───────────────────────────────────────────────────────────────
-branch=""
-if command -v git &>/dev/null; then
-  branch=$(git -C "$cwd" --no-optional-locks branch --show-current 2>/dev/null)
-fi
-
-# ── Assemble status line ──────────────────────────────────────────────────────
-C_RESET='\033[0m'
-C_CYAN='\033[36m'
-C_YELLOW='\033[33m'
-C_GREEN='\033[32m'
-C_MAGENTA='\033[35m'
-C_BLUE='\033[34m'
-C_WHITE='\033[37m'
-C_DIM='\033[2m'
-
-parts=""
-
-model_str="$model"
-[ -n "$effort" ] && model_str="$model_str ($effort)"
-parts="${parts}$(printf "${C_CYAN}%s${C_RESET}" "$model_str")"
-
-parts="${parts}  $(printf "${C_YELLOW}%s${C_RESET}" "$ctx_bar")"
-
-parts="${parts}  $(printf "${C_GREEN}\$%s / \$%s${C_RESET}" "$conv_usd" "$day_usd")"
-
-parts="${parts}  $(printf "${C_DIM}%s${C_RESET}" "$elapsed")"
-
-parts="${parts}  $(printf "${C_MAGENTA}%s${C_RESET}" "$user_host")"
-
-parts="${parts}  $(printf "${C_BLUE}%s${C_RESET}" "$folder")"
-
-if [ -n "$branch" ]; then
-  parts="${parts}  $(printf "${C_WHITE}%s${C_RESET}" "$branch")"
-fi
-
-printf "%b\n" "$parts"
+# ── Render ───────────────────────────────────────────────────────────────────
+ESC=$(printf '\033')
+for line in ${STATUSLINE_LINES[@]+"${STATUSLINE_LINES[@]}"}; do
+  row=''
+  for name in $line; do
+    declare -F "seg_$name" >/dev/null || continue
+    SEG='' SEG_COLOR=''
+    "seg_$name"
+    [ -n "$SEG" ] || continue
+    color_var="COLOR_$name"
+    color=${SEG_COLOR:-${!color_var:-}}
+    if [ -n "$color" ] && [ -z "${NO_COLOR:-}" ]; then SEG="${ESC}[${color}m$SEG${ESC}[0m"; fi
+    if [ -n "$row" ]; then row="$row$STATUSLINE_SEP$SEG"; else row=$SEG; fi
+  done
+  if [ -n "$row" ]; then printf '%s\n' "$row"; fi
+done
