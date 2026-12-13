@@ -8,10 +8,10 @@ agent_panel_sort = "priority"
 delivery = "herdr"
 
 [ui.sidebar.agents]
-rows = [["state_icon", "machine", "workspace", "tab"], ["$mellifai"]]
+rows = [["state_icon", "machine", "workspace", "tab"]]
 
 [ui.sidebar.spaces]
-rows = [["state_icon", "workspace", "branch"], ["$pools", "$needs"]]
+rows = [["state_icon", "workspace", "branch"]]
 
 [keys]
 remove_worktree = "prefix+shift+k"   # delete worktree checkout (k = kill); asks first
