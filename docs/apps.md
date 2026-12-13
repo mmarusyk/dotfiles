@@ -2,7 +2,7 @@
 
 ## Apps
 
-The default profile installs every app below except `herdr`; install it by name (`dots install herdr`). Arrows point from an app to what it needs, so dependencies install first and are deleted last:
+The default profile installs every app below except `herdr` and `kvm`; install them by name (`dots install herdr`, `dots install kvm`). Arrows point from an app to what it needs, so dependencies install first and are deleted last:
 
 ```mermaid
 flowchart BT
@@ -26,6 +26,7 @@ flowchart BT
   ghostty
   chrome
   obsidian
+  kvm
   classDef protected stroke-dasharray: 5 3
   class core,ssh protected
 ```
@@ -53,6 +54,7 @@ Dashed boxes are protected apps.
 | `ghostty` | Ghostty, plus `~/.config/ghostty/config.ghostty`; on Ubuntu also the default terminal (`~/.config/xdg-terminals.list`, used by Ctrl+Alt+T and "Open in Terminal") | snap | cask |
 | `chrome` | Google Chrome (x86_64 only on Ubuntu) | Google's `.deb`, checked against Google's apt index; then Google's own apt source | cask |
 | `obsidian` | Obsidian | snap | cask |
+| `kvm` | virtual machines with QEMU, libvirt and virt-manager, plus OVMF (UEFI for guests), swtpm-tools (a TPM for guests such as Windows 11) and cpu-checker (`kvm-ok`); `install` adds you to the `libvirt` and `kvm` groups (log out and back in for them to apply) and warns when `/dev/kvm` is missing, which means virtualization is off in the BIOS/UEFI; `status` also needs you in `libvirt`; `delete` removes only libvirt, virt-manager and virtinst and takes you out of `libvirt`, keeping QEMU, OVMF, swtpm-tools, cpu-checker, the `kvm` group and the VM disks in `/var/lib/libvirt`, because other software (Claude Desktop, GNOME Boxes) depends on them. Not in the default profile | apt (x86_64 only) | not supported |
 
 ## Adding an app
 
