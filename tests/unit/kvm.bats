@@ -130,3 +130,26 @@ details() { cat "$DOTS_DETAIL_FILE" 2>/dev/null || true; }
   [[ $output == *"kvm supports x86_64 only"* ]]
   [[ $output != *"apt-get"* ]]
 }
+
+# --- status ------------------------------------------------------------------
+
+@test "status prints the libvirt version when everything is in place" {
+  installed
+  run runner kvm status
+  [ "$status" -eq 0 ]
+  [ "${lines[${#lines[@]} - 1]}" = 12.0.0-1ubuntu5.7 ]
+}
+
+@test "status fails when one package is missing" {
+  installed
+  rm "$FAKE/apt-virt-manager"
+  run runner kvm status
+  [ "$status" -ne 0 ]
+}
+
+@test "status fails when the user is not in the libvirt group" {
+  installed
+  echo "tester sudo kvm" >"$FAKE/user-groups"
+  run runner kvm status
+  [ "$status" -ne 0 ]
+}
