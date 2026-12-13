@@ -37,7 +37,7 @@ rm -rf "$repo/tmp" "$repo/.env"
 printf 'DOTS_NAME="Test User"\nDOTS_EMAIL="test@example.com"\n' >"$repo/.env"
 chown -R tester: "$repo"
 
-apps="core ssh git zsh fonts mise nodejs bun dotnet ruby elixir rust herdr rtk claude chrome"
+apps="core ssh git zsh fonts mise nodejs bun dotnet ruby elixir rust herdr rtk claude chrome kvm"
 failures=0
 out=/tmp/dots-test
 mkdir -p "$out"
@@ -77,6 +77,14 @@ rust_openssl_crate() {
 }
 rust_zsh_path() { as_tester "zsh -lic 'command -v rustc && command -v cargo'"; }
 rust_gone() { [ -z "$(as_tester 'mise ls --global --installed rust 2>/dev/null')" ]; }
+kvm_libvirt_gone() {
+  local p
+  for p in libvirt-daemon-system libvirt-clients virtinst virt-manager; do
+    if dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep 'install ok installed' >/dev/null; then return 1; fi
+  done
+  if id -nG tester | tr ' ' '\n' | grep -x libvirt >/dev/null; then return 1; fi
+}
+kvm_qemu_kept() { dpkg -s qemu-system-x86 qemu-utils ovmf >/dev/null; }
 mise_and_build_tools_kept() {
   as_tester 'mise --version >/dev/null' && dpkg -s build-essential libssl-dev pkg-config >/dev/null
 }
@@ -94,6 +102,8 @@ check "deleting rust alone succeeds" dots deleterust delete --yes rust
 check "deleting rust removes it from the global mise config" rust_gone
 check "deleting rust keeps mise and the shared build tools" mise_and_build_tools_kept
 check "first delete succeeds" dots delete1 delete --yes $apps
+check "delete removes libvirt and takes tester out of its group" kvm_libvirt_gone
+check "delete keeps QEMU and OVMF" kvm_qemu_kept
 check "second delete succeeds" dots delete2 delete --yes $apps
 check "second delete shows 0 changed and 0 failed" clean_summary delete2
 
