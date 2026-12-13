@@ -153,3 +153,37 @@ details() { cat "$DOTS_DETAIL_FILE" 2>/dev/null || true; }
   run runner kvm status
   [ "$status" -ne 0 ]
 }
+
+# --- delete ------------------------------------------------------------------
+
+@test "delete removes only the libvirt packages and keeps QEMU" {
+  installed
+  DOTS_DRY_RUN=true run runner kvm delete
+  [ "$status" -eq 0 ]
+  remove=$(printf '%s\n' "$output" | grep 'apt-get remove -y')
+  [ "$(printf '%s\n' "$remove" | wc -l)" -eq 1 ]
+  for p in $LIBVIRT; do [[ $remove == *" $p"* ]]; done
+  [[ $output != *"qemu"* ]]
+  [[ $output != *"ovmf"* ]]
+  [[ $output != *"swtpm-tools"* ]]
+  [[ $output != *"cpu-checker"* ]]
+}
+
+@test "delete removes the user from the libvirt group and keeps kvm" {
+  installed
+  DOTS_DRY_RUN=true run runner kvm delete
+  [ "$status" -eq 0 ]
+  [[ $output == *"gpasswd -d tester libvirt"* ]]
+  [[ $output != *"gpasswd -d tester kvm"* ]]
+}
+
+@test "a second delete changes nothing" {
+  for p in qemu-system-x86 qemu-utils ovmf swtpm-tools cpu-checker; do touch "$FAKE/apt-$p"; done
+  touch "$FAKE/group-libvirt" "$FAKE/group-kvm"
+  echo "tester sudo kvm" >"$FAKE/user-groups"
+  DOTS_DRY_RUN=true run runner kvm delete
+  [ "$status" -eq 0 ]
+  [[ $output != *"apt-get"* ]]
+  [[ $output != *"gpasswd"* ]]
+  [ ! -s "$DOTS_CHANGES_FILE" ]
+}
