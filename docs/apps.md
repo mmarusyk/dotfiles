@@ -50,7 +50,7 @@ Dashed boxes are protected apps.
 | `herdr` | herdr (latest), the plugins listed in `HERDR_PLUGINS` (now [gitview](https://github.com/ChmaraX/herdr-gitview)), installed by `configure`, and `~/.config/herdr/config.toml` with their keys. Not in the default profile | mise | mise |
 | `rtk` | rtk, plus `~/.config/rtk/config.toml` | pinned release in `~/.local/bin` | Homebrew |
 | `claude` | Claude Code, plus `~/.claude/settings.json` and the status line script. Its settings call the rtk hook. Pick the status line segments (model, effort, thinking, fast mode, output style, agent, context bar and window size, session and today's cost, elapsed time, user@host, folder, branch) and their colors in `~/.claude/statusline.conf` | native build, checked against Anthropic's manifest | same |
-| `vscode` | VS Code, a copied `settings.json`, and the vim and Claude Code extensions | snap | cask |
+| `vscode` | VS Code, a copied `settings.json`, and the vim, Claude Code, and C# Dev Kit extensions | snap | cask |
 | `ghostty` | Ghostty, plus `~/.config/ghostty/config.ghostty`; on Ubuntu also the default terminal (`~/.config/xdg-terminals.list`, used by Ctrl+Alt+T and "Open in Terminal") | snap | cask |
 | `chrome` | Google Chrome (x86_64 only on Ubuntu) | Google's `.deb`, checked against Google's apt index; then Google's own apt source | cask |
 | `obsidian` | Obsidian | snap | cask |

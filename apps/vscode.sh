@@ -7,7 +7,7 @@ SNAP_CLASSIC=true
 CASK="visual-studio-code"
 COPY=(".config/Code/User/settings.json" "Library/Application Support/Code/User/settings.json")
 
-VSCODE_EXTENSIONS="vscodevim.vim anthropic.claude-code"
+VSCODE_EXTENSIONS="vscodevim.vim anthropic.claude-code ms-dotnettools.csdevkit"
 
 app_configure() {
   local ext installed
