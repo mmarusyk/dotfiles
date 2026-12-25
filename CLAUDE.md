@@ -33,7 +33,7 @@ Each app command is resolved, first match wins: `apps/A/O/C.sh` → `apps/A/C.sh
 - Helpers that assign through `printf -v` use uniquely prefixed locals, because bash scoping is dynamic.
 - Empty arrays under `set -u`: `${a[@]+"${a[@]}"}`.
 - Not allowed (bash 3.2): `declare -A`, `declare -g`, `mapfile`/`readarray`, `${x,,}`/`${x^^}`, namerefs, `[[ -v ]]`, `|&`, `&>>`, negative array indexes, quoted replacements in `${x//p/"$r"}` (use `_dots_replace`).
-- Downloads are verified: pinned commit/version + SHA-256 in the app file (`apps/zsh.sh`, `apps/fonts.sh`, `apps/rtk.sh`, `lib/pkg.sh` for Homebrew), or the checksum the project publishes for rolling releases (`apps/claude.sh` manifest, Google's apt index for `apps/chrome/ubuntu/install.sh`). Bumping a pin means updating both lines.
+- Downloads are verified: pinned commit/version + SHA-256 in the app file (`apps/zsh.sh`, `apps/fonts.sh`, `apps/rtk.sh`, `lib/pkg.sh` for Homebrew), or the checksum the project publishes for rolling releases (`apps/claude.sh` manifest, Google's apt index for `apps/chrome/ubuntu/install.sh`, Orca's release manifest in `apps/orca.sh`). Bumping a pin means updating both lines.
 
 ## Adding an app
 

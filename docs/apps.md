@@ -2,7 +2,7 @@
 
 ## Apps
 
-The default profile installs every app below except `herdr` and `kvm`; install them by name (`dots install herdr`, `dots install kvm`). Arrows point from an app to what it needs, so dependencies install first and are deleted last:
+The default profile installs every app below except `kvm`; install it by name (`dots install kvm`). Arrows point from an app to what it needs, so dependencies install first and are deleted last:
 
 ```mermaid
 flowchart BT
@@ -17,8 +17,7 @@ flowchart BT
   ruby --> mise
   elixir --> mise
   rust --> mise
-  herdr --> mise
-  herdr --> git
+  orca --> git
   claude --> core
   claude --> rtk
   ssh
@@ -47,11 +46,11 @@ Dashed boxes are protected apps.
 | `ruby` | Ruby (latest) | mise | mise |
 | `elixir` | Erlang and Elixir (latest) | mise | mise |
 | `rust` | Rust on the stable channel (mise sets up rustup in `~/.rustup` and `~/.cargo`), plus pkg-config, and openssl@3 on macOS, for crates that link C libraries; on Ubuntu the linker and OpenSSL headers come from `core`, on macOS the linker from the Xcode command-line tools and the headers from openssl@3. `update` runs `rustup update stable` when rustup reports a newer release; `delete` removes rust from the global mise config and leaves the toolchain in `~/.rustup`, `~/.cargo`, pkg-config and openssl@3 | mise, apt (pkg-config) | mise, Homebrew (pkg-config, openssl@3) |
-| `herdr` | herdr (latest), the plugins listed in `HERDR_PLUGINS` (now [gitview](https://github.com/ChmaraX/herdr-gitview)), installed by `configure`, and `~/.config/herdr/config.toml` with their keys. Not in the default profile | mise | mise |
 | `rtk` | rtk, plus `~/.config/rtk/config.toml` | pinned release in `~/.local/bin` | Homebrew |
 | `claude` | Claude Code, plus `~/.claude/settings.json` and the status line script. Its settings call the rtk hook. Pick the status line segments (model, effort, thinking, fast mode, output style, agent, context bar and window size, session and today's cost, elapsed time, user@host, folder, branch) and their colors in `~/.claude/statusline.conf` | native build, checked against Anthropic's manifest | same |
 | `vscode` | VS Code, a copied `settings.json`, and the vim, Claude Code, and C# Dev Kit extensions | snap | cask |
 | `ghostty` | Ghostty, plus `~/.config/ghostty/config.ghostty`; on Ubuntu also the default terminal (`~/.config/xdg-terminals.list`, used by Ctrl+Alt+T and "Open in Terminal") | snap | cask |
+| `orca` | [Orca](https://github.com/stablyai/orca), an IDE for running coding agents in git worktrees. On Ubuntu the package is `orca-ide` (`orca` there is the GNOME screen reader); `update` installs a newer release when there is one. On macOS the app updates itself | latest release's `.deb`, checked against the release manifest | cask from `stablyai/orca` |
 | `chrome` | Google Chrome (x86_64 only on Ubuntu) | Google's `.deb`, checked against Google's apt index; then Google's own apt source | cask |
 | `obsidian` | Obsidian | snap | cask |
 | `kvm` | virtual machines with QEMU, libvirt and virt-manager, plus OVMF (UEFI for guests), swtpm-tools (a TPM for guests such as Windows 11) and cpu-checker (`kvm-ok`); `install` adds you to the `libvirt` and `kvm` groups (log out and back in for them to apply) and warns when `/dev/kvm` is missing, which means virtualization is off in the BIOS/UEFI; `status` also needs you in `libvirt`; `delete` removes only libvirt, virt-manager and virtinst and takes you out of `libvirt`, keeping QEMU, OVMF, swtpm-tools, cpu-checker, the `kvm` group and the VM disks in `/var/lib/libvirt`, because other software (Claude Desktop, GNOME Boxes) depends on them. Not in the default profile | apt (x86_64 only) | not supported |

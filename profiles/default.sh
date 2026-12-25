@@ -4,5 +4,5 @@ PROFILE=(
   core ssh git zsh fonts
   mise nodejs bun dotnet ruby elixir rust
   rtk claude
-  vscode ghostty chrome obsidian
+  vscode ghostty orca chrome obsidian
 )
