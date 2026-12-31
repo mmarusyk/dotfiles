@@ -35,6 +35,10 @@ repo=/home/tester/.dotfiles
 cp -a /src "$repo"
 rm -rf "$repo/tmp" "$repo/.env"
 printf 'DOTS_NAME="Test User"\nDOTS_EMAIL="test@example.com"\n' >"$repo/.env"
+# Let ssh-keygen prompt for a test passphrase without a terminal.
+printf '#!/bin/sh\necho test-passphrase\n' >"$repo/askpass"
+chmod 700 "$repo/askpass"
+printf 'SSH_ASKPASS_REQUIRE=force\nSSH_ASKPASS=%s/askpass\n' "$repo" >>"$repo/.env"
 chown -R tester: "$repo"
 
 apps="core ssh git zsh fonts mise nodejs bun dotnet ruby elixir rust orca rtk claude codex chrome kvm"
@@ -68,6 +72,12 @@ clean_summary() { grep '^Summary:' "$out/$1" | grep ' 0 changed · 0 failed' >/d
 # as_tester SCRIPT: runs SCRIPT in a login shell as tester.
 as_tester() { su - tester -s /bin/bash -c "$1"; }
 
+ssh_key() {
+  as_tester 'grep -q "^ecdsa-sha2-nistp521 .* test@example.com$" ~/.ssh/id_ecdsa.pub &&
+    ! ssh-keygen -y -P "" -f ~/.ssh/id_ecdsa >/dev/null 2>&1 &&
+    ssh-keygen -y -P test-passphrase -f ~/.ssh/id_ecdsa >/dev/null'
+}
+
 rust_toolchain() { as_tester 'mise x -- rustc --version && mise x -- cargo --version'; }
 rust_status_version() { grep -E '^rust +yes +[0-9]+\.[0-9]+\.[0-9]+' "$out/status" >/dev/null; }
 rust_build_deps() { as_tester 'pkg-config --modversion openssl && cc --version >/dev/null'; }
@@ -90,6 +100,7 @@ mise_and_build_tools_kept() {
 }
 
 check "first install succeeds" dots install1 install --yes $apps
+check "SSH creates a passphrase-protected P-521 key" ssh_key
 check "second install succeeds" dots install2 install --yes $apps
 check "second install shows 0 changed and 0 failed" clean_summary install2
 check "status reports everything installed and linked" dots status status $apps

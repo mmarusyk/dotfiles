@@ -36,7 +36,7 @@ Dashed boxes are protected apps.
 | App | What it sets up | Ubuntu | macOS |
 |---|---|---|---|
 | `core` | base tools: build-essential, curl, wget, unzip, gnupg, jq, and the OpenSSL and ncurses headers for tools mise compiles. Protected | apt | Homebrew (curl, wget, jq) |
-| `ssh` | an ed25519 key, created once. Protected; delete moves the keys to the backups folder | apt (openssh-client) | built in |
+| `ssh` | an [ECDSA P-521 key](#ssh-keys), created once. Protected. Delete moves the pair to the backups folder | apt (openssh-client) | built in |
 | `git` | git, plus `~/.gitconfig` rendered with your name and email (from the environment, `.env`, your global git config, or a prompt; not touched when git is only added because another app needs it) | apt | Homebrew |
 | `zsh` | zsh, oh-my-zsh (pinned), `~/.zshrc`, and zsh as your login shell | apt | Homebrew |
 | `fonts` | Iosevka Nerd Font | pinned release in `~/.local/share/fonts` | cask |
@@ -56,6 +56,14 @@ Dashed boxes are protected apps.
 | `chrome` | Google Chrome (x86_64 only on Ubuntu) | Google's `.deb`, checked against Google's apt index; then Google's own apt source | cask |
 | `obsidian` | Obsidian | snap | cask |
 | `kvm` | virtual machines with QEMU, libvirt and virt-manager, plus OVMF (UEFI for guests), swtpm-tools (a TPM for guests such as Windows 11) and cpu-checker (`kvm-ok`); `install` adds you to the `libvirt` and `kvm` groups (log out and back in for them to apply) and warns when `/dev/kvm` is missing, which means virtualization is off in the BIOS/UEFI; `status` also needs you in `libvirt`; `delete` removes only libvirt, virt-manager and virtinst and takes you out of `libvirt`, keeping QEMU, OVMF, swtpm-tools, cpu-checker, the `kvm` group and the VM disks in `/var/lib/libvirt`, because other software (Claude Desktop, GNOME Boxes) depends on them. Not in the default profile | apt (x86_64 only) | not supported |
+
+## SSH keys
+
+`dots install ssh` creates `~/.ssh/id_ecdsa` and `~/.ssh/id_ecdsa.pub` with `DOTS_EMAIL` as the comment. Enter a nonempty passphrase at the OpenSSH prompt to encrypt the private key with 200 key derivation rounds. Leaving it blank saves the key unencrypted.
+
+Dots reuses an existing `id_ecdsa` regardless of its curve or passphrase. It leaves Ed25519 keys alone. If you previously used Ed25519, register the new `id_ecdsa.pub` with your SSH services before switching keys.
+
+For unattended installs, supply an existing `id_ecdsa` or set `SSH_ASKPASS_REQUIRE=force` and point `SSH_ASKPASS` at an executable that returns your passphrase. If the helper leaves the new key unencrypted, dots moves the pair to backups and fails the install. `--yes` only answers confirmation prompts.
 
 ## Adding an app
 
