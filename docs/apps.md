@@ -171,3 +171,16 @@ flowchart TD
 "Correct" means our symlink for a linked file, or identical content for a copy or template. A recorded file whose source has gone from the repo is removed, if it's still the one dots placed.
 
 `delete` removes only symlinks into the repo and copies that still match what dots placed, then offers to restore the latest backup. Copies you edited are left in place with a warning.
+
+### Claude settings
+
+`dots install claude`, `dots configure claude` and `dots update claude` merge
+`configs/claude/.claude/settings.json` into a private, regular file at
+`~/.claude/settings.json`. The status line files stay symlinked. Edit the
+repository file to change shared preferences, then run `dots configure claude`.
+
+Shared preferences win. The merge keeps additional local deny rules, Orca
+hooks, prompt acknowledgements and other device-specific keys. It installs
+the RTK Bash hook once. Removing a key or deny rule from the defaults leaves
+existing local values in place. Orca supplies its own hooks on each device.
+`dots delete claude` leaves the local settings file in place.

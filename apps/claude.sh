@@ -7,6 +7,7 @@
 # jq, which core installs.
 # shellcheck disable=SC2034  # app data, read by the engine
 DEPENDS=(core rtk)
+MERGE=(.claude/settings.json)
 
 CLAUDE_RELEASES="https://downloads.claude.ai/claude-code-releases"
 CLAUDE_BIN="$HOME/.local/bin/claude"
@@ -59,10 +60,61 @@ app_install() {
   rm -rf "$tmpd"
 }
 
-app_update() { run "$CLAUDE_BIN" update; }
-
 app_delete() {
   dots_unlink_app "$DOTS_APP"
   if [ -e "$CLAUDE_BIN" ] || [ -L "$CLAUDE_BIN" ]; then run rm -f "$CLAUDE_BIN"; fi
   if [ -d "$HOME/.local/share/claude" ]; then run rm -rf "$HOME/.local/share/claude"; fi
+}
+
+# Preserve local integrations and acknowledgements. Keep local deny rules too.
+_claude_merge_json() {
+  jq -se --arg mode "${3:-write}" '
+    if length != 2 or any(.[]; type != "object") then error("expected two settings objects") else . end
+    | .[0] as $base | .[1] as $local
+    | ($local * $base)
+    | .permissions.deny = (reduce ($local.permissions.deny // [])[] as $rule
+        (.permissions.deny; if index($rule) then . else . + [$rule] end))
+    | .hooks.PreToolUse = ($base.hooks.PreToolUse + [
+        ($local.hooks.PreToolUse // [])[]
+        | if .matcher == "Bash" then
+            .hooks |= map(select(.command != "rtk hook claude"))
+            | select(.hooks != [])
+          else . end
+      ])
+    | if $mode == "check" then . == $local else . end
+  ' "$1" "$2"
+}
+
+# Replace the old dots symlink atomically. Never write through it into Git.
+_claude_write_settings() (
+  local src=$1 dest=$2 input=$3 tmp
+  mkdir -p "$(dirname "$dest")" || exit 1
+  tmp=$(mktemp "$dest.XXXXXX") || exit 1
+  trap 'rm -f "$tmp"' EXIT
+  _claude_merge_json "$src" "$input" >"$tmp" || exit 1
+  mv -f "$tmp" "$dest"
+)
+
+app_merge_config() {
+  local src=$1 dest=$2 action=$3 input=$2
+  if [ -L "$dest" ] && [ "$(readlink "$dest")" != "$src" ]; then
+    log_error "unexpected symlink at $dest"
+    return 1
+  fi
+  if [ ! -e "$dest" ]; then
+    input=/dev/stdin
+  elif [ ! -f "$dest" ]; then
+    log_error "expected a file at $dest"
+    return 1
+  elif [ ! -L "$dest" ] && _claude_merge_json "$src" "$dest" check >/dev/null; then
+    return 0
+  fi
+  [ "$action" = apply ] || return 1
+  run _claude_write_settings "$src" "$dest" "$input" <<< '{}' || return 1
+  dots_detail "merged Claude settings"
+}
+
+app_update() {
+  run "$CLAUDE_BIN" update
+  app_merge_config "$DOTS_ROOT/configs/claude/${MERGE[0]}" "$HOME/${MERGE[0]}" apply
 }

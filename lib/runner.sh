@@ -48,7 +48,7 @@ dots_app_info() {
 
 # App data comes only from the app file, never from the environment (snapd,
 # for one, exports SNAP to everything started from a snap).
-unset DEPENDS PROTECTED CONFIGURE_AS_DEPENDENCY APT SNAP SNAP_CLASSIC BREW CASK MISE APT_KEY APT_REPO BREW_TAP COPY
+unset DEPENDS PROTECTED CONFIGURE_AS_DEPENDENCY APT SNAP SNAP_CLASSIC BREW CASK MISE APT_KEY APT_REPO BREW_TAP COPY MERGE
 if [ -f "$DOTS_ROOT/apps/$DOTS_APP.sh" ]; then
   # shellcheck source=/dev/null
   . "$DOTS_ROOT/apps/$DOTS_APP.sh"

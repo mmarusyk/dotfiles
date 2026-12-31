@@ -5,7 +5,8 @@
 #   normal file      -> symlink
 #   *.tmpl           -> {{KEY}} filled from env/.env, written as a copy
 #   listed in COPY   -> copy
-# Every placed file is recorded in $DOTS_STATE/links/<app>.list as
+#   listed in MERGE  -> app_merge_config owns the merge, local file survives delete
+# Every other placed file is recorded in $DOTS_STATE/links/<app>.list as
 # "mode<TAB>target<TAB>source<TAB>checksum" (target relative to $HOME).
 
 _dots_links_file() { printf '%s/links/%s.list' "$DOTS_STATE" "$1"; }
@@ -49,7 +50,7 @@ _dots_rec_is_ours() {
   esac
 }
 
-# _dots_cfg_mode TARGET SOURCE: prints link, copy or render.
+# _dots_cfg_mode TARGET SOURCE: prints link, copy, merge or render.
 _dots_cfg_mode() {
   local c
   case $2 in *.tmpl)
@@ -57,6 +58,12 @@ _dots_cfg_mode() {
     return 0
     ;;
   esac
+  for c in ${MERGE[@]+"${MERGE[@]}"}; do
+    if [ "$c" = "$1" ]; then
+      echo merge
+      return 0
+    fi
+  done
   for c in ${COPY[@]+"${COPY[@]}"}; do
     if [ "$c" = "$1" ]; then
       echo copy
@@ -142,6 +149,14 @@ dots_link_app() {
     abs="$HOME/$target"
     current+="$target"$'\n'
     mode=$(_dots_cfg_mode "$target" "$src")
+    if [ "$mode" = merge ]; then
+      if ! app_merge_config "$src" "$abs" apply; then
+        rm -rf "$tmpd"
+        return 1
+      fi
+      i=$((i + 1))
+      continue
+    fi
     desired=$src
     if [ "$mode" = render ]; then
       desired="$tmpd/render.$i"
@@ -278,6 +293,8 @@ dots_config_status() {
     i=$((i + 1))
     if [ ! -e "$abs" ] && [ ! -L "$abs" ]; then
       state=missing
+    elif [ "$mode" = merge ]; then
+      if app_merge_config "$src" "$abs" check; then state=linked; else state=drift; fi
     elif [ "$mode" = render ]; then
       rc=0
       _dots_render "$src" "$tmpd/r" noprompt || rc=$?
