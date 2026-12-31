@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Idempotency test in a fresh ubuntu:24.04 container, as a non-root user with
+# Idempotency test in a fresh ubuntu:26.04 container, as a non-root user with
 # passwordless sudo and a test .env:
 #   1. install --yes twice; the second run must show 0 changed and 0 failed
 #   2. status must exit 0
@@ -19,7 +19,7 @@ if [ "${1:-}" != --inside ]; then
     echo "tests/idempotency.sh needs docker or podman" >&2
     exit 1
   fi
-  exec "$engine" run --rm -v "$root:/src:ro" docker.io/library/ubuntu:24.04 \
+  exec "$engine" run --rm -v "$root:/src:ro" docker.io/library/ubuntu:26.04 \
     bash /src/tests/idempotency.sh --inside
 fi
 

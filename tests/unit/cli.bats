@@ -6,7 +6,7 @@ setup() {
   load helpers
   setup_dots
   DOTS="$DOTS_REPO/bin/dots"
-  printf 'ID=ubuntu\nVERSION_ID="24.04"\n' >"$BATS_TEST_TMPDIR/os-release"
+  printf 'ID=ubuntu\nVERSION_ID="26.04"\n' >"$BATS_TEST_TMPDIR/os-release"
   export DOTS_OS_RELEASE="$BATS_TEST_TMPDIR/os-release"
 }
 

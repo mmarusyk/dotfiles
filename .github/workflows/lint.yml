@@ -12,22 +12,19 @@ permissions:
 jobs:
   shellcheck:
     name: ShellCheck
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install shellcheck
-        run: sudo apt-get install -y shellcheck
-
-      - name: Run shellcheck
+      - name: Run ShellCheck
+        shell: bash
         run: |
-          shellcheck --severity=warning -x install.sh bin/dots tests/*.sh \
-            $(find lib apps profiles -type f -name '*.sh') \
-            $(find tests -type f \( -name '*.bats' -o -name '*.bash' \))
+          find lib apps profiles tests -type f \( -name '*.sh' -o -name '*.bats' -o -name '*.bash' \) -print0 |
+            xargs -0 shellcheck --severity=warning -x install.sh bin/dots
 
   unit:
     name: Unit tests (bash ${{ matrix.bash }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
@@ -39,8 +36,8 @@ jobs:
         run: tests/unit.sh ${{ matrix.bash }}
 
   idempotency:
-    name: Idempotency (ubuntu 24.04)
-    runs-on: ubuntu-latest
+    name: Idempotency (ubuntu 26.04)
+    runs-on: ubuntu-26.04
     needs: [shellcheck, unit]
     steps:
       - uses: actions/checkout@v4

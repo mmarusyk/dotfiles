@@ -42,10 +42,11 @@ Data-only app: create `apps/NAME.sh` with `APT=`, `SNAP=` (+ `SNAP_CLASSIC=true`
 ## Tests and linting
 
 ```bash
-shellcheck --severity=warning -x install.sh bin/dots tests/*.sh $(find lib apps profiles -name '*.sh') tests/unit/*.bats tests/unit/*.bash
+find lib apps profiles tests -type f \( -name '*.sh' -o -name '*.bats' -o -name '*.bash' \) -print0 |
+  xargs -0 shellcheck --severity=warning -x install.sh bin/dots
 tests/unit.sh                 # bats under bash 3.2 and 5.2, in containers (docker or podman)
 tests/unit.sh 3.2             # one version
-tests/idempotency.sh          # ubuntu:24.04: install twice, status, delete twice
+tests/idempotency.sh          # ubuntu:26.04: install twice, status, delete twice
 bin/dots install --dry-run -v # preview on this machine
 ```
 

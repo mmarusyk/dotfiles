@@ -43,10 +43,10 @@ App names on the command line replace the profile: `dots install git zsh`. For `
 Each `install`, `update`, `delete` and `configure` run ends with a report:
 
 ```
-dots install · profile default · ubuntu 24.04 x86_64 · 41s
+dots install · profile default · ubuntu 26.04 x86_64 · 41s
 APP     RESULT    DETAIL
 core    ok        already installed
-git     changed   installed 1:2.43.0 · 1 config rendered
+git     changed   installed 1:2.53.0 · 1 config rendered
 zsh     changed   installed 5.9 · 2 configs linked · login shell → /usr/bin/zsh
 Summary: 1 ok · 2 changed · 0 failed · 0 skipped
 ```
