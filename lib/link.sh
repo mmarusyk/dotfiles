@@ -134,6 +134,9 @@ _dots_counts_detail() {
   if [ -n "$parts" ]; then dots_detail "${parts# · }"; fi
 }
 
+# Apps with a configurable home directory can override the merge destination.
+app_merge_target() { printf '%s/%s' "$HOME" "$1"; }
+
 # dots_link_app APP: places every config file of APP. A second run changes nothing.
 dots_link_app() {
   local app=$1 i=0 j target src abs mode desired sum tmpd current=$'\n' recfile
@@ -150,7 +153,7 @@ dots_link_app() {
     current+="$target"$'\n'
     mode=$(_dots_cfg_mode "$target" "$src")
     if [ "$mode" = merge ]; then
-      if ! app_merge_config "$src" "$abs" apply; then
+      if ! app_merge_config "$src" "$(app_merge_target "$target")" apply; then
         rm -rf "$tmpd"
         return 1
       fi
@@ -291,6 +294,7 @@ dots_config_status() {
     any=true
     mode=$(_dots_cfg_mode "$target" "$src")
     i=$((i + 1))
+    if [ "$mode" = merge ]; then abs=$(app_merge_target "$target"); fi
     if [ ! -e "$abs" ] && [ ! -L "$abs" ]; then
       state=missing
     elif [ "$mode" = merge ]; then

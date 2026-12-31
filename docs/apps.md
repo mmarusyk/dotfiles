@@ -49,7 +49,7 @@ Dashed boxes are protected apps.
 | `rust` | Rust on the stable channel (mise sets up rustup in `~/.rustup` and `~/.cargo`), plus pkg-config, and openssl@3 on macOS, for crates that link C libraries; on Ubuntu the linker and OpenSSL headers come from `core`, on macOS the linker from the Xcode command-line tools and the headers from openssl@3. `update` runs `rustup update stable` when rustup reports a newer release; `delete` removes rust from the global mise config and leaves the toolchain in `~/.rustup`, `~/.cargo`, pkg-config and openssl@3 | mise, apt (pkg-config) | mise, Homebrew (pkg-config, openssl@3) |
 | `rtk` | rtk, plus `~/.config/rtk/config.toml` | pinned release in `~/.local/bin` | Homebrew |
 | `claude` | Claude Code, plus `~/.claude/settings.json` and the status line script. Its settings call the rtk hook. Pick the status line segments (model, effort, thinking, fast mode, output style, agent, context bar and window size, session and today's cost, elapsed time, user@host, folder, branch) and their colors in `~/.claude/statusline.conf` | native build, checked against Anthropic's manifest | same |
-| `codex` | OpenAI Codex CLI in `~/.local/bin`. `update` runs `codex update`. `delete` removes the standalone CLI and keeps settings, credentials and sessions in `~/.codex` | latest stable native build, with the installer checked against the GitHub release SHA-256 | same |
+| `codex` | OpenAI Codex CLI in `~/.local/bin` and [merged preferences](#codex-settings) in `~/.codex/config.toml`. `update` runs `codex update`. `delete` removes the standalone CLI and keeps settings, credentials and sessions in `~/.codex` | latest stable native build, with the installer checked against the GitHub release SHA-256 | same |
 | `vscode` | VS Code, a copied `settings.json`, and the vim, Claude Code, and C# Dev Kit extensions | snap | cask |
 | `ghostty` | Ghostty, plus `~/.config/ghostty/config.ghostty`; on Ubuntu also the default terminal (`~/.config/xdg-terminals.list`, used by Ctrl+Alt+T and "Open in Terminal") | snap | cask |
 | `orca` | [Orca](https://github.com/stablyai/orca), an IDE for running coding agents in git worktrees. On Ubuntu the package is `orca-ide` (`orca` there is the GNOME screen reader); `update` installs a newer release when there is one. On macOS the app updates itself | latest release's `.deb`, checked against the release manifest | cask from `stablyai/orca` |
@@ -80,6 +80,7 @@ BREW="ripgrep"     # macOS formulae
 | `PROTECTED=true` | delete only when named, and confirmed |
 | `CONFIGURE_AS_DEPENDENCY=false` | when only added as a dependency, skip configure and leave the config as it is (the report says why); named or in the profile, it is configured as usual |
 | `COPY=(path ...)` | config files to copy instead of symlink |
+| `MERGE=(path ...)` | config files handled by `app_merge_config` on apply and status checks. Override `app_merge_target` to resolve a custom location |
 
 App data is read only from the app file; variables with the same names in your environment are ignored. An app with no package data on an OS and no install script is reported as `unsupported` there and skipped. An app with no package data at all must define `status`; `doctor` and the tests check this.
 
@@ -186,3 +187,20 @@ hooks, prompt acknowledgements and other device-specific keys. It installs
 the RTK Bash hook once. Removing a key or deny rule from the defaults leaves
 existing local values in place. Orca supplies its own hooks on each device.
 `dots delete claude` leaves the local settings file in place.
+
+### Codex settings
+
+`dots install codex`, `dots configure codex` and `dots update codex` merge
+`configs/codex/.codex/config.toml` into a private file at
+`${CODEX_HOME:-~/.codex}/config.toml`. The shared file sets
+`model_reasoning_effort = "high"`. Model selection, project trust, Orca hook
+state and other local settings stay on each machine.
+
+Edit the shared file to manage additional top-level strings, integers or
+booleans, then run `dots configure codex`. Shared values win. Removing a key
+from the shared file leaves its local value in place. The merge preserves
+comments and tables and stops if it cannot safely edit the TOML.
+`dots delete codex` keeps the merged file.
+
+The merge uses Python 3.11 or newer for TOML validation. Install and update
+request Python through apt or Homebrew if a suitable interpreter is missing.
