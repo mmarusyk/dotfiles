@@ -20,6 +20,7 @@ flowchart BT
   orca --> git
   claude --> core
   claude --> rtk
+  codex --> core
   ssh
   vscode
   ghostty
@@ -48,6 +49,7 @@ Dashed boxes are protected apps.
 | `rust` | Rust on the stable channel (mise sets up rustup in `~/.rustup` and `~/.cargo`), plus pkg-config, and openssl@3 on macOS, for crates that link C libraries; on Ubuntu the linker and OpenSSL headers come from `core`, on macOS the linker from the Xcode command-line tools and the headers from openssl@3. `update` runs `rustup update stable` when rustup reports a newer release; `delete` removes rust from the global mise config and leaves the toolchain in `~/.rustup`, `~/.cargo`, pkg-config and openssl@3 | mise, apt (pkg-config) | mise, Homebrew (pkg-config, openssl@3) |
 | `rtk` | rtk, plus `~/.config/rtk/config.toml` | pinned release in `~/.local/bin` | Homebrew |
 | `claude` | Claude Code, plus `~/.claude/settings.json` and the status line script. Its settings call the rtk hook. Pick the status line segments (model, effort, thinking, fast mode, output style, agent, context bar and window size, session and today's cost, elapsed time, user@host, folder, branch) and their colors in `~/.claude/statusline.conf` | native build, checked against Anthropic's manifest | same |
+| `codex` | OpenAI Codex CLI in `~/.local/bin`. `update` runs `codex update`. `delete` removes the standalone CLI and keeps settings, credentials and sessions in `~/.codex` | latest stable native build, with the installer checked against the GitHub release SHA-256 | same |
 | `vscode` | VS Code, a copied `settings.json`, and the vim, Claude Code, and C# Dev Kit extensions | snap | cask |
 | `ghostty` | Ghostty, plus `~/.config/ghostty/config.ghostty`; on Ubuntu also the default terminal (`~/.config/xdg-terminals.list`, used by Ctrl+Alt+T and "Open in Terminal") | snap | cask |
 | `orca` | [Orca](https://github.com/stablyai/orca), an IDE for running coding agents in git worktrees. On Ubuntu the package is `orca-ide` (`orca` there is the GNOME screen reader); `update` installs a newer release when there is one. On macOS the app updates itself | latest release's `.deb`, checked against the release manifest | cask from `stablyai/orca` |
