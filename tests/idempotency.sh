@@ -41,7 +41,7 @@ chmod 700 "$repo/askpass"
 printf 'SSH_ASKPASS_REQUIRE=force\nSSH_ASKPASS=%s/askpass\n' "$repo" >>"$repo/.env"
 chown -R tester: "$repo"
 
-apps="core ssh git zsh fonts mise nodejs bun dotnet ruby elixir rust orca rtk claude codex chrome kvm"
+apps="core ssh git zsh fonts mise nodejs bun dotnet ruby elixir rust orca rtk claude codex chrome docker kvm"
 failures=0
 out=/tmp/dots-test
 mkdir -p "$out"
@@ -87,6 +87,9 @@ rust_openssl_crate() {
 }
 rust_zsh_path() { as_tester "zsh -lic 'command -v rustc && command -v cargo'"; }
 rust_gone() { [ -z "$(as_tester 'mise ls --global --installed rust 2>/dev/null')" ]; }
+docker_plugins() { as_tester 'docker compose version && docker buildx version'; }
+docker_source_gone() { [ ! -e /etc/apt/sources.list.d/docker.sources ] && [ ! -e /etc/apt/keyrings/docker.asc ]; }
+docker_group_left() { ! id -nG tester | tr ' ' '\n' | grep -x docker >/dev/null; }
 kvm_libvirt_gone() {
   local p
   for p in libvirt-daemon-system libvirt-clients virtinst virt-manager; do
@@ -109,10 +112,13 @@ check "rustc and cargo run through mise" rust_toolchain
 check "pkg-config finds OpenSSL and cc exists" rust_build_deps
 check "a crate that links OpenSSL builds" rust_openssl_crate
 check "a zsh login shell finds rustc and cargo" rust_zsh_path
+check "docker compose and buildx run" docker_plugins
 check "deleting rust alone succeeds" dots deleterust delete --yes rust
 check "deleting rust removes it from the global mise config" rust_gone
 check "deleting rust keeps mise and the shared build tools" mise_and_build_tools_kept
 check "first delete succeeds" dots delete1 delete --yes $apps
+check "delete takes tester out of the docker group" docker_group_left
+check "delete removes Docker's apt source and key" docker_source_gone
 check "delete removes libvirt and takes tester out of its group" kvm_libvirt_gone
 check "delete keeps QEMU and OVMF" kvm_qemu_kept
 check "second delete succeeds" dots delete2 delete --yes $apps

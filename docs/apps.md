@@ -2,7 +2,7 @@
 
 ## Apps
 
-The default profile installs every app below except `kvm`; install it by name (`dots install kvm`). Arrows point from an app to what it needs, so dependencies install first and are deleted last:
+The default profile installs every app below except `docker` and `kvm`; install them by name (`dots install docker kvm`). Arrows point from an app to what it needs, so dependencies install first and are deleted last:
 
 ```mermaid
 flowchart BT
@@ -26,6 +26,7 @@ flowchart BT
   ghostty
   chrome
   obsidian
+  docker
   kvm
   classDef protected stroke-dasharray: 5 3
   class core,ssh protected
@@ -55,6 +56,7 @@ Dashed boxes are protected apps.
 | `orca` | [Orca](https://github.com/stablyai/orca), an IDE for running coding agents in git worktrees. On Ubuntu the package is `orca-ide` (`orca` there is the GNOME screen reader); `update` installs a newer release when there is one. On macOS the app updates itself | latest release's `.deb`, checked against the release manifest | cask from `stablyai/orca` |
 | `chrome` | Google Chrome (x86_64 only on Ubuntu) | Google's `.deb`, checked against Google's apt index; then Google's own apt source | cask |
 | `obsidian` | Obsidian | snap | cask |
+| `docker` | [Docker Engine](https://docs.docker.com/engine/install/ubuntu/) with `docker compose` and `docker buildx`; `install` first removes Ubuntu's conflicting packages (`docker.io`, `containerd`, `runc`, `podman-docker` and others) and adds you to the `docker` group (log out and back in for it to apply), which gives root-equivalent access; `status` also needs you in the group; `delete` takes you out of it, purges the packages and removes the apt source and key, and keeps images, containers and volumes in `/var/lib/docker`. Not in the default profile | Docker's apt repo | not supported |
 | `kvm` | virtual machines with QEMU, libvirt and virt-manager, plus OVMF (UEFI for guests), swtpm-tools (a TPM for guests such as Windows 11) and cpu-checker (`kvm-ok`); `install` adds you to the `libvirt` and `kvm` groups (log out and back in for them to apply) and warns when `/dev/kvm` is missing, which means virtualization is off in the BIOS/UEFI; `status` also needs you in `libvirt`; `delete` removes only libvirt, virt-manager and virtinst and takes you out of `libvirt`, keeping QEMU, OVMF, swtpm-tools, cpu-checker, the `kvm` group and the VM disks in `/var/lib/libvirt`, because other software (Claude Desktop, GNOME Boxes) depends on them. Not in the default profile | apt (x86_64 only) | not supported |
 
 ## SSH keys
